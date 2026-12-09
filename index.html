@@ -108,6 +108,27 @@ background: var(--card); border: 1.5px dashed var(--apricot); border-radius: 16p
 padding: 10px 14px; font-size: 13px; margin: 6px 0 10px;
 }
 .notice[hidden] { display: none; }
+.news {
+display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font: inherit; color: var(--ink);
+background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 10px 14px; font-size: 13.5px; font-weight: 700; margin: 6px 0 10px; min-height: 44px;
+}
+.news b { flex: 1; font-weight: 700; }
+.news small { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.nb { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: var(--r-pill); background: #FF7C9C; color: #fff; font-size: 10.5px; letter-spacing: .04em; vertical-align: 1px; }
+.hearts { display: none; margin-left: 6px; color: #F0607F; letter-spacing: 0; }
+.list.grid .hearts { display: inline; flex: none; }
+.list.grid .kind { display: flex; align-items: center; }
+.list.grid .kind i { flex: none; }
+.list.grid .kind .kl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.list.grid .nb { flex: none; margin-left: 5px; padding: 1px 6px; }
+.want { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); border-radius: var(--r-pill); padding: 6px 13px; font: inherit; font-size: 13px; font-weight: 700; min-height: 36px; }
+.want svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.want[aria-pressed="true"] { color: #E4476B; border-color: #FFC9D6; background: #FFF0F3; }
+.want[aria-pressed="true"] svg { fill: currentColor; }
+.want.both { background: #FFDFE7; border-color: #FF9DB5; }
+.card.both { border-color: #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA; }
+.list.grid .want { display: none; }
+.pick-both { color: #E4476B; font-weight: 700; font-size: 13.5px; margin: 0 0 4px; }
 /* ---------- cards ---------- */
 .list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .card {
@@ -249,7 +270,7 @@ body { font-size: 16px; }
 .by { font-size: 12.5px; }
 .review p { font-size: 15px; }
 .review small { font-size: 12.5px; }
-.link, .ghost { font-size: 14.5px; min-height: 44px; padding: 8px 16px; }
+.link, .ghost, .want { font-size: 14.5px; min-height: 44px; padding: 8px 16px; }
 .sample-label { font-size: 12.5px; }
 .empty { font-size: 15px; }
 .field > label, .field > .lbl { font-size: 14px; }
@@ -375,6 +396,7 @@ body { font-size: 16px; }
 </div>
 </div>
 <p class="notice" id="notice" hidden></p>
+<button type="button" class="news" id="news" hidden><b id="news-text"></b><small id="news-act"></small></button>
 <button type="button" class="gbar" id="g-bar" hidden></button>
 <main class="list" id="list" aria-live="polite"></main>
 </div>
@@ -465,6 +487,7 @@ body { font-size: 16px; }
 <div>
 <div class="kind" id="pick-kind"></div>
 <p class="pick-name" id="pick-name"></p>
+<p class="pick-both" id="pick-both" hidden>ふたりとも行きたい！</p>
 <div class="ctags" id="pick-tags"></div>
 </div>
 <div class="btns">
@@ -598,9 +621,27 @@ doneAt: typeof d.doneAt === "number" ? d.doneAt : 0,
 rating: typeof d.rating === "number" ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
 comment: str(d.comment, 400),
 by: str(d.by, 10),
-createdAt: typeof d.createdAt === "number" ? d.createdAt : 0
+createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
+want: Array.isArray(d.want) ? d.want.filter(function (n, i, a) { return typeof n === "string" && n && a.indexOf(n) === i; }).slice(0, 4).map(function (n) { return n.slice(0, 10); }) : [],
+doneBy: str(d.doneBy, 10),
+reviewBy: str(d.reviewBy, 10),
+reviewAt: typeof d.reviewAt === "number" ? d.reviewAt : 0
 };
 }
+var ICON_HEART = '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+// ---- what the other person did since this device last looked ----
+var seenAt = 0, hiddenAt = 0, newOnly = false, newsOff = false;
+try { seenAt = Number(localStorage.getItem("futari-seen")) || 0; } catch (e) {}
+function markSeen() { hiddenAt = Date.now(); try { localStorage.setItem("futari-seen", String(hiddenAt)); } catch (e) {} }
+if (!seenAt) { markSeen(); seenAt = hiddenAt; }
+function newsOf(it) {
+var me = myName(), out = [];
+if (it.createdAt > seenAt && it.by !== me) out.push("add");
+if (it.done && it.doneAt > seenAt && it.doneBy && it.doneBy !== me) out.push("done");
+if (it.reviewAt > seenAt && it.reviewBy && it.reviewBy !== me) out.push("review");
+return out;
+}
+function bothWant(it) { return it.want.length >= 2; }
 function md(ts) { var d = new Date(ts); return (d.getMonth() + 1) + "/" + d.getDate(); }
 var toastTimer = 0;
 function toast(msg, undo) {
@@ -749,6 +790,7 @@ $("lock").hidden = true;
 $("lock-pass").value = "";
 sync();
 gLoad();
+consumeShared();
 } catch (e) {
 pass = prev;
 var m = String((e && e.message) || e);
@@ -764,12 +806,15 @@ b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false");
 }
 function visibleItems() {
 return items.filter(function (it) {
+if (newOnly) return newsOf(it).length > 0;
 if (filter.kind !== "all" && it.kind !== filter.kind) return false;
 if (filter.status === "todo" && it.done) return false;
 if (filter.status === "done" && !it.done) return false;
 if (filter.tag && it.tags.indexOf(filter.tag) < 0) return false;
 return true;
 }).sort(function (a, b) {
+var wa = !a.done && bothWant(a), wb = !b.done && bothWant(b);
+if (wa !== wb) return wa ? -1 : 1;
 if (sortBy === "old") return a.createdAt - b.createdAt;
 if (sortBy === "rating") return (b.rating - a.rating) || (b.doneAt - a.doneAt) || (b.createdAt - a.createdAt);
 if (a.done !== b.done) return a.done ? 1 : -1;
@@ -791,7 +836,8 @@ if (n < 5) s.appendChild(el("span", { class: "off", text: "★".repeat(5 - n) })
 return s;
 }
 function cardNode(it, sample) {
-var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (it.id && it.id === justDone ? " just-done" : "") });
+var both = !sample && !it.done && bothWant(it);
+var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (both ? " both" : "") + (it.id && it.id === justDone ? " just-done" : "") });
 if (sample) card.appendChild(el("div", { class: "sample-label", text: "サンプル（追加すると消えます）" }));
 var check = el("button", {
 type: "button", class: "check",
@@ -802,7 +848,12 @@ on: sample ? {} : { click: function () { onCheck(it); } }
 card.appendChild(check);
 var body = el("div", { class: "body" });
 var kind = el("div", { class: "kind " + it.kind }, [el("i")]);
-kind.appendChild(document.createTextNode(KIND_LABEL[it.kind]));
+kind.appendChild(el("span", { class: "kl", text: KIND_LABEL[it.kind] }));
+if (!sample) {
+var nw = newsOf(it);
+if (nw.length) kind.appendChild(el("span", { class: "nb", text: nw[0] === "add" ? "NEW" : nw[0] === "done" ? (it.kind === "do" ? "やった" : "行った") : "感想" }));
+if (!it.done && it.want.length) kind.appendChild(el("span", { class: "hearts", text: it.want.length >= 2 ? "♥♥" : "♥", "aria-label": it.want.join("・") + " が行きたい" }));
+}
 body.appendChild(kind);
 body.appendChild(el("h3", { class: "title", text: it.title }));
 if (it.memo) body.appendChild(el("p", { class: "memo", text: it.memo }));
@@ -825,6 +876,16 @@ if (it.url || !sample) {
 var a = el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer" }, [svg(ICON_PIN)]);
 a.appendChild(document.createTextNode(findLabel(it)));
 actions.appendChild(a);
+}
+if (!sample && !it.done && (!readOnly || it.want.length)) {
+var mine = it.want.indexOf(myName()) >= 0;
+var wb = el("button", {
+type: "button", class: "want" + (both ? " both" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
+"aria-label": mine ? "行きたい！をはずす" : "行きたい！をつける",
+on: { click: function () { toggleWant(it); } }
+}, [svg(ICON_HEART)]);
+wb.appendChild(document.createTextNode(both ? "ふたりとも！" : it.want.length ? it.want.join("・") : "行きたい！"));
+actions.appendChild(wb);
 }
 if (!sample && !readOnly && !isTmp(it)) {
 actions.appendChild(el("button", { type: "button", class: "ghost", text: "なおす", on: { click: function () { openForm(it); } } }));
@@ -862,6 +923,22 @@ type: "button", class: "chip" + (counts[t] ? "" : " zero"), text: counts[t] ? t 
 on: { click: function () { filter.tag = filter.tag === t ? null : t; render(); } }
 }));
 });
+var nAdd = 0, nDone = 0, nRev = 0, who = [];
+if (loaded) items.forEach(function (it) {
+var nw = newsOf(it);
+if (!nw.length) return;
+if (nw.indexOf("add") >= 0) { nAdd++; if (it.by && who.indexOf(it.by) < 0) who.push(it.by); }
+if (nw.indexOf("done") >= 0) { nDone++; if (who.indexOf(it.doneBy) < 0) who.push(it.doneBy); }
+if (nw.indexOf("review") >= 0) { nRev++; if (who.indexOf(it.reviewBy) < 0) who.push(it.reviewBy); }
+});
+if (!(nAdd + nDone + nRev)) newOnly = false;
+var parts = [];
+if (nAdd) parts.push("追加 " + nAdd + "件");
+if (nDone) parts.push("行った " + nDone + "件");
+if (nRev) parts.push("感想 " + nRev + "件");
+$("news").hidden = !parts.length || (newsOff && !newOnly);
+$("news-text").textContent = newOnly ? "新着だけ表示しています" : (who.length ? who.join("・") + " から：" : "新着：") + parts.join("・");
+$("news-act").textContent = newOnly ? "もどす" : "見る";
 var list = $("list");
 list.className = view === "grid" ? "list grid" : "list";
 list.textContent = "";
@@ -972,9 +1049,26 @@ var full = Object.assign({ createdAt: Date.now() }, data);
 items.push(normalize(id, full));
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id, create: true }, full) });
 }
+function toggleWant(it) {
+if (readOnly) return;
+var me = myName();
+if (!me) {
+toast("先に名前を決めてください");
+if (G) openWho();
+return;
+}
+var cur = items.find(function (x) { return x.id === it.id; }) || it;
+var on = cur.want.indexOf(me) < 0;
+var next = cur.want.filter(function (n) { return n !== me; });
+if (on) next.push(me);
+patchLocal(it.id, { want: next });
+enqueue({ fn: "saveItem", arg: { id: it.id, wantSet: { name: me, on: on } } });
+saveCache(); render();
+if (on && next.length >= 2) toast("ふたりとも行きたい！");
+}
 function setDone(it) {
 justDone = it.id;
-var p = { done: true, doneAt: Date.now() };
+var p = { done: true, doneAt: Date.now(), doneBy: myName() };
 patchLocal(it.id, p);
 if (filter.status === "todo") filter.status = "all";
 enqueue({ fn: "saveItem", arg: Object.assign({ id: it.id }, p) });
@@ -1011,11 +1105,13 @@ function saveReview(ev) {
 ev.preventDefault();
 var id = review.id;
 var p = { rating: review.rating, comment: $("r-comment").value.trim().slice(0, 400) };
+var before = items.find(function (x) { return x.id === id; });
+if (before && (before.rating !== p.rating || before.comment !== p.comment) && (p.rating || p.comment)) { p.reviewBy = myName(); p.reviewAt = Date.now(); }
 if (patchLocal(id, p)) enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
 }
 function undoDone(id) {
-var p = { done: false, doneAt: 0 };
+var p = { done: false, doneAt: 0, doneBy: "" };
 if (!patchLocal(id, p)) return;
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
@@ -1145,13 +1241,45 @@ return !it.done && (filter.kind === "all" || it.kind === filter.kind) && (!filte
 });
 if (!pool.length) { toast("「これから」のカードがありません"); return; }
 var rest = pool.length > 1 ? pool.filter(function (it) { return it.id !== pickId; }) : pool;
-var it = rest[Math.floor(Math.random() * rest.length)];
+// Places both people want come up far more often; ones nobody marked still get a turn.
+var weights = rest.map(function (x) { return bothWant(x) ? 8 : x.want.length ? 2 : 1; });
+var roll = Math.random() * weights.reduce(function (a, b) { return a + b; }, 0), idx = 0;
+while (idx < rest.length - 1 && (roll -= weights[idx]) >= 0) idx++;
+var it = rest[idx];
 pickId = it.id;
+$("pick-both").hidden = !bothWant(it);
 var k = $("pick-kind"); k.className = "kind " + it.kind; k.textContent = ""; k.appendChild(el("i")); k.appendChild(document.createTextNode(KIND_LABEL[it.kind]));
 $("pick-name").textContent = it.title;
 var pt = $("pick-tags"); pt.textContent = ""; it.tags.forEach(function (t) { pt.appendChild(el("span", { text: t })); });
 var a = $("pick-link"); a.href = findUrl(it); a.textContent = findLabel(it);
 openSheet("pick", "今日はここ！");
+}
+$("news").addEventListener("click", function () {
+if (newOnly) { newOnly = false; newsOff = true; seenAt = Date.now(); markSeen(); }
+else newOnly = true;
+render();
+});
+// ---- something shared into the app from another app (e.g. a place from a maps app) ----
+var sharedIn = null;
+try {
+var qs = new URLSearchParams(location.search);
+var sT = (qs.get("title") || "").trim(), sX = (qs.get("text") || "").trim(), sU = (qs.get("url") || "").trim();
+if (sT || sX || sU) {
+var all = [sU, sX, sT].join("\n"), um = all.match(/https?:\/\/[^\s]+/);
+var nm = (sT || sX.replace(/https?:\/\/[^\s]+/g, "")).split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0] || "";
+sharedIn = { url: um ? um[0] : "", title: /^https?:\/\//.test(nm) ? "" : nm.slice(0, 80) };
+history.replaceState(null, "", location.pathname);
+}
+} catch (e) {}
+function consumeShared() {
+if (!sharedIn || locked || readOnly) return;
+var s = sharedIn; sharedIn = null;
+openForm(null);
+$("i-url").value = safeUrl(s.url);
+if (s.title) { $("i-title").value = s.title; applyGuess(s.title); }
+else if ($("i-url").value) lookupTitle();
+$("i-hint").textContent = $("i-url").value || s.title ? "" : "共有された内容を読み取れませんでした。";
+try { $("i-url").blur(); } catch (e) {}
 }
 $("pick-btn").addEventListener("click", showPick);
 $("pick-again").addEventListener("click", showPick);
@@ -1338,8 +1466,15 @@ function sync() { if (locked) return; if (outbox.length) pump(); else refresh();
 $("lock-form").addEventListener("submit", tryUnlock);
 if (pass) sync(); else showLock("");
 gLoad();
+consumeShared();
 setInterval(function () { if (gas && document.visibilityState === "visible") sync(); }, 20000);
-document.addEventListener("visibilitychange", function () { if (gas && document.visibilityState === "visible") { sync(); gLoad(); } });
+document.addEventListener("visibilitychange", function () {
+if (document.visibilityState === "hidden") { markSeen(); return; }
+// Back after a real break: what was new last time is no longer new.
+if (hiddenAt && Date.now() - hiddenAt > 60000 && !newOnly) { seenAt = hiddenAt; newsOff = false; render(); }
+if (gas) { sync(); gLoad(); }
+});
+window.addEventListener("pagehide", markSeen);
 window.addEventListener("online", sync);
 })();
 </script>

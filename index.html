@@ -116,7 +116,7 @@ background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 
 .news small { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .nb { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: var(--r-pill); background: #FF7C9C; color: #fff; font-size: 10.5px; letter-spacing: .04em; vertical-align: 1px; }
 .hearts { display: none; margin-left: 6px; color: #F0607F; letter-spacing: 0; }
-.list.grid .hearts { display: inline; flex: none; }
+.list.grid .hearts { flex: none; }
 .list.grid .kind { display: flex; align-items: center; }
 .list.grid .kind i { flex: none; }
 .list.grid .kind .kl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -128,6 +128,19 @@ background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 
 .want.both { background: #FFDFE7; border-color: #FF9DB5; }
 .card.both { border-color: #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA; }
 .list.grid .want { display: none; }
+.want-tile { display: none; }
+.list.grid .want-tile {
+display: inline-flex; align-items: center; justify-content: center; position: absolute; right: 9px; bottom: 9px; width: 36px; height: 36px; padding: 0;
+border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted);
+}
+.want-tile svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.list.grid .want-tile.some { color: #E4476B; border-color: #FFC9D6; }
+.list.grid .want-tile[aria-pressed="true"] { color: #E4476B; border-color: #FFC9D6; background: #FFF0F3; }
+.want-tile[aria-pressed="true"] svg, .want-tile.both svg { fill: currentColor; }
+.list.grid .want-tile.both { color: #E4476B; background: #FFDFE7; border-color: #FF9DB5; }
+.want-tile b { position: absolute; right: -3px; top: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: #E4476B; color: #fff; font-size: 10.5px; line-height: 16px; text-align: center; }
+.list.grid .card:not(.done) .ctags { padding-right: 40px; }
+.list.grid .hearts { display: none; }
 .pick-both { color: #E4476B; font-weight: 700; font-size: 13.5px; margin: 0 0 4px; }
 /* ---------- cards ---------- */
 .list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
@@ -886,6 +899,14 @@ on: { click: function () { toggleWant(it); } }
 }, [svg(ICON_HEART)]);
 wb.appendChild(document.createTextNode(both ? "ふたりとも！" : it.want.length ? it.want.join("・") : "行きたい！"));
 actions.appendChild(wb);
+// Tiles have no room for the labelled button, so they get a round one in the corner.
+var wt = el("button", {
+type: "button", class: "want-tile" + (both ? " both" : it.want.length ? " some" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
+"aria-label": (mine ? "行きたい！をはずす" : "行きたい！をつける") + (it.want.length ? "（" + it.want.join("・") + "）" : ""),
+on: { click: function () { toggleWant(it); } }
+}, [svg(ICON_HEART)]);
+if (both) wt.appendChild(el("b", { text: "2" }));
+card.appendChild(wt);
 }
 if (!sample && !readOnly && !isTmp(it)) {
 actions.appendChild(el("button", { type: "button", class: "ghost", text: "なおす", on: { click: function () { openForm(it); } } }));

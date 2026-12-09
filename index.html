@@ -254,6 +254,13 @@ max-width: calc(100% - 32px); text-align: center;
 }
 .toast[hidden] { display: none; }
 .tools { display: flex; gap: 8px; align-items: center; margin: 2px 0 10px; }
+.search { position: relative; margin: 2px 0 8px; }
+.search input { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 11px 44px 11px 40px; font: inherit; font-size: 16px; color: var(--ink); -webkit-appearance: none; appearance: none; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search input:focus { outline: none; border-color: var(--apricot); }
+.search > svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; margin-top: -9px; color: var(--muted); pointer-events: none; }
+.search button { position: absolute; right: 4px; top: 50%; margin-top: -20px; width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; border-radius: 50%; }
+.search-info { font-size: 13px; font-weight: 700; color: var(--muted); margin: 0 4px 10px; }
 .tools select { flex: 1; min-width: 0; border: 1.5px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 9px 12px; font-size: 14px; font-weight: 700; }
 .tools button { border: 0; border-radius: var(--r-pill); background: var(--ink); color: #fff; font-family: var(--font-display); font-size: 14px; padding: 10px 18px; white-space: nowrap; }
 .by { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
@@ -397,6 +404,12 @@ body { font-size: 16px; }
 </div>
 <div class="tags-scroll" id="f-tags" role="group" aria-label="タグでしぼる"></div>
 </div>
+<div class="search" role="search">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+<input type="search" id="q" placeholder="さがす（なまえ・メモ・タグ・感想）" aria-label="リストをさがす" autocomplete="off" enterkeyhint="search">
+<button type="button" id="q-clear" aria-label="検索を消す" hidden>×</button>
+</div>
+<p class="search-info" id="q-info" hidden></p>
 <div class="tools">
 <select id="f-sort" aria-label="並び替え">
 <option value="new">新しい順</option>
@@ -817,8 +830,21 @@ Array.prototype.forEach.call($(id).querySelectorAll("button"), function (b) {
 b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false");
 });
 }
+// Search ignores letter width, case and hiragana/katakana, so "すし" finds "スシ" and "ＳＵＳＨＩ" finds "sushi".
+function fold(s) {
+s = String(s || "");
+try { s = s.normalize("NFKC"); } catch (e) {}
+return s.toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); });
+}
+function queryWords() { return fold($("q").value).split(/\s+/).filter(Boolean); }
+function matches(it, words) {
+var hay = fold([it.title, it.memo, it.tags.join(" "), it.comment, it.by, KIND_LABEL[it.kind]].join("\n"));
+return words.every(function (w) { return hay.indexOf(w) >= 0; });
+}
 function visibleItems() {
+var words = queryWords();
 return items.filter(function (it) {
+if (words.length) return matches(it, words);
 if (newOnly) return newsOf(it).length > 0;
 if (filter.kind !== "all" && it.kind !== filter.kind) return false;
 if (filter.status === "todo" && it.done) return false;
@@ -975,9 +1001,13 @@ list.appendChild(e0);
 return;
 }
 var vis = visibleItems();
+var searching = queryWords().length > 0;
+$("q-clear").hidden = !$("q").value;
+$("q-info").hidden = !searching;
+$("q-info").textContent = searching ? "ぜんぶの中から " + vis.length + "件（行ったものも含む）" : "";
 if (!vis.length) {
-var e1 = el("p", { class: "empty" }, [el("b", { text: "ここには何もありません" })]);
-e1.appendChild(document.createTextNode("上のボタンでしぼりこみを変えてみてください。"));
+var e1 = el("p", { class: "empty" }, [el("b", { text: searching ? "見つかりませんでした" : "ここには何もありません" })]);
+e1.appendChild(document.createTextNode(searching ? "ことばを短くするか、別のことばで試してみてください。" : "上のボタンでしぼりこみを変えてみてください。"));
 list.appendChild(e1);
 return;
 }
@@ -1275,6 +1305,9 @@ var pt = $("pick-tags"); pt.textContent = ""; it.tags.forEach(function (t) { pt.
 var a = $("pick-link"); a.href = findUrl(it); a.textContent = findLabel(it);
 openSheet("pick", "今日はここ！");
 }
+$("q").addEventListener("input", render);
+$("q").addEventListener("keydown", function (e) { if (e.key === "Enter") { try { $("q").blur(); } catch (err) {} } });
+$("q-clear").addEventListener("click", function () { $("q").value = ""; render(); });
 $("news").addEventListener("click", function () {
 if (newOnly) { newOnly = false; newsOff = true; seenAt = Date.now(); markSeen(); }
 else newOnly = true;

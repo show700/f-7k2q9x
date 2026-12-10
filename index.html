@@ -62,24 +62,11 @@ margin: 0; font-family: var(--font-display); font-weight: 400;
 font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 }
 .head h1 span { color: var(--stamp); }
-.tally { display: flex; gap: 6px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-.tally button {
-background: var(--card); border: 1.5px solid var(--line); border-radius: 16px;
-padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
-}
-.tally button[aria-pressed="true"] { background: var(--apricot); border-color: var(--apricot); }
-.tally button[aria-pressed="true"] small { color: var(--ink); }
 .row select { border: 1.5px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 9px 8px; font-size: 13px; font-weight: 700; flex-shrink: 0; }
-.fab-row { display: flex; gap: 10px; width: 100%; max-width: 488px; }
-.fab-row .fab { flex: 1.5; width: auto; }
-.fab-row .fab.pick { flex: 1; background: var(--ink); color: #fff; box-shadow: 0 5px 0 #2A1B14; }
-.fab-row .fab.pick:active { box-shadow: 0 2px 0 #2A1B14; }
 .card.tap { cursor: pointer; }
 .toast .undo { margin-left: 12px; border: 0; background: transparent; color: var(--apricot); font-weight: 700; text-decoration: underline; padding: 0; font-size: 13px; }
 #i-more { display: flex; flex-direction: column; gap: 14px; }
 .more-btn { align-self: flex-start; border: 0; background: transparent; font-size: 13px; font-weight: 700; color: var(--muted); padding: 4px 0; text-decoration: underline; }
-.tally b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
-.tally small { font-size: 11px; color: var(--muted); }
 /* ---------- filters ---------- */
 .filters { display: flex; flex-direction: column; gap: 8px; }
 /* ---------- pages and tab bar ---------- */
@@ -276,8 +263,6 @@ background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 
 .news b { flex: 1; font-weight: 700; }
 .news small { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .nb { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: var(--r-pill); background: #FF7C9C; color: #fff; font-size: 10.5px; letter-spacing: .04em; vertical-align: 1px; }
-.hearts { display: none; margin-left: 6px; color: #F0607F; letter-spacing: 0; }
-.list.grid .hearts { flex: none; }
 .list.grid .kind { display: flex; align-items: center; }
 .list.grid .kind i { flex: none; }
 .list.grid .kind .kl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -288,7 +273,6 @@ background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 
 .want[aria-pressed="true"] svg { fill: currentColor; }
 .want.both { background: #FFDFE7; border-color: #FF9DB5; }
 .card.both { border-color: #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA; }
-.list.grid .want { display: none; }
 .want-tile { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
 .card .want-tile.some { color: #E4476B; border-color: #FFC9D6; }
 .card .want-tile[aria-pressed="true"] { color: #E4476B; border-color: #FFC9D6; background: #FFF0F3; }
@@ -306,7 +290,6 @@ border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); co
 .list.grid .want-tile.both { color: #E4476B; background: #FFDFE7; border-color: #FF9DB5; }
 .want-tile b { position: absolute; right: -3px; top: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: #E4476B; color: #fff; font-size: 10.5px; line-height: 16px; text-align: center; }
 .list.grid .card:not(.done) .ctags { padding-right: 40px; }
-.list.grid .hearts { display: none; }
 .pick-both { color: #E4476B; font-weight: 700; font-size: 13.5px; margin: 0 0 4px; }
 /* ---------- cards ---------- */
 .list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
@@ -372,17 +355,6 @@ pointer-events: none;
 .empty { text-align: center; color: var(--muted); padding: 34px 10px; font-size: 14px; }
 .empty b { display: block; font-family: var(--font-display); font-weight: 400; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
 /* ---------- add button ---------- */
-.fab-wrap {
-position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px 18px;
-background: linear-gradient(transparent, var(--paper) 45%); display: flex; justify-content: center; z-index: 6;
-}
-.fab {
-width: 100%; max-width: 488px; border: 0; border-radius: var(--r-pill);
-background: var(--apricot); color: var(--ink); font-family: var(--font-display); font-size: 16px;
-padding: 14px 20px; box-shadow: 0 5px 0 #E99555;
-}
-.fab:active { transform: translateY(3px); box-shadow: 0 2px 0 #E99555; }
-.fab[hidden] { display: none; }
 /* ---------- sheet ---------- */
 .backdrop { position: fixed; inset: 0; background: rgba(75, 53, 42, .38); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
 .backdrop[hidden] { display: none; }
@@ -449,8 +421,6 @@ a.primary { text-align: center; text-decoration: none; color: inherit; }
 }
 /* ---------- phone-size pass: larger text and touch targets ---------- */
 body { font-size: 16px; }
-.tally button { min-width: 66px; padding: 8px 12px; }
-.tally small { font-size: 12px; }
 .seg button { padding: 11px 6px; font-size: 15px; }
 .row select { padding: 12px 8px; font-size: 14px; }
 .chip { padding: 9px 15px; font-size: 14px; }
@@ -528,8 +498,6 @@ body { font-size: 16px; }
 .list.grid .actions { top: 9px; right: 9px; bottom: auto; }
 .list.grid .link { width: 34px; min-height: 34px; }
 /* ---------- gacha ---------- */
-.gbar { width: 100%; border: 0; border-radius: 18px; padding: 13px 16px; margin: 0 0 10px; font-family: var(--font-display); font-size: 15px; color: var(--ink); background: linear-gradient(90deg, #FFD9A8, #FFC2B0); box-shadow: 0 4px 0 #EFAE8C; text-align: center; }
-.gbar.drawn { background: var(--card); box-shadow: none; border: 1.5px solid var(--line); font-family: var(--font-body); font-weight: 700; font-size: 13.5px; color: var(--muted); padding: 9px 14px; }
 #who-view, #gacha-view { display: flex; flex-direction: column; gap: 14px; }
 #gacha-view .primary, #gacha-view .secondary { flex: none; }
 .capsule-wrap { display: flex; justify-content: center; padding-top: 4px; }
@@ -849,7 +817,6 @@ var form = { id: null, kind: "food", tags: [], extraTags: [] };
 var review = { id: null, rating: 0 };
 var delArmed = false;
 var sortBy = "new";
-var histPushed = false;
 var pickId = null;
 var titleSeq = 0;
 var outbox = [];
@@ -998,23 +965,11 @@ over = true; clearTimeout(timer); res(j.result);
 }).catch(fail);
 });
 }
-async function write(fn) {
-writeSeq++;
-try { var r = await fn(); writeSeq++; return r || true; }
-catch (e) { writeSeq++; toast("保存できませんでした。通信を確認して、もう一度どうぞ"); return false; }
-}
-function upsert(raw) {
-if (!raw || !raw.id) return;
-var it = normalize(raw.id, raw);
-var i = items.findIndex(function (x) { return x.id === it.id; });
-if (i >= 0) items[i] = it; else items.push(it);
-}
 function setReadOnly() {
 readOnly = true;
 $("add-btn").hidden = true;
 render();
 }
-function isTmp(it) { return false; }
 function unsent(it) { return outbox.some(function (op) { return op.arg === it.id || (op.arg && op.arg.id === it.id); }); }
 function mapSearch(name) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name); }
 function findUrl(it) { return it.url || (it.kind === "do" ? "https://www.google.com/search?q=" + encodeURIComponent(it.title) : mapSearch(it.title)); }
@@ -1181,7 +1136,7 @@ if (sample) card.appendChild(el("div", { class: "sample-label", text: "サンプ
 var check = el("button", {
 type: "button", class: "check",
 "aria-label": it.done ? "感想を書きなおす" : "行った！にする",
-disabled: sample || readOnly || isTmp(it),
+disabled: sample || readOnly,
 on: sample ? {} : { click: function () { onCheck(it); } }
 }, [svg(ICON_CHECK)]);
 card.appendChild(check);
@@ -1193,7 +1148,6 @@ var nw = newsOf(it);
 if (nw.length) kind.appendChild(el("span", { class: "nb", text: nw[0] === "add" ? "NEW" : nw[0] === "done" ? (it.kind === "do" ? "やった" : "行った") : "感想" }));
 var pn = planDays(it);
 if (pn !== null) kind.appendChild(el("span", { class: "pl" + (pn < 0 ? " past" : pn <= 3 ? " soon" : ""), text: planLabel(it) }));
-if (!it.done && it.want.length) kind.appendChild(el("span", { class: "hearts", text: it.want.length >= 2 ? "♥♥" : "♥", "aria-label": it.want.join("・") + " が行きたい" }));
 }
 body.appendChild(kind);
 body.appendChild(el("h3", { class: "title", text: it.title }));
@@ -1237,7 +1191,7 @@ if (side.childNodes.length) card.appendChild(side);
 if (!sample) {
 card.classList.add("tap");
 card.addEventListener("click", function (e) { if (Date.now() - swiped > 400 && !e.target.closest("button, a")) openDetail(it); });
-if (!readOnly && !isTmp(it)) addSwipe(card, it);
+if (!readOnly) addSwipe(card, it);
 }
 return card;
 }
@@ -2088,7 +2042,6 @@ var q = G.players[other];
 ob.appendChild(el("p", { class: "hint", text: (q.drawnToday ? "今日は「" + gLabel(q.drawnToday) + "」を引きました" : "今日はまだ引いていません") + "／スタンプ " + q.stamps + "個" }));
 q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt || a.at); }).slice(0, 6).forEach(function (t) { ob.appendChild(ticketNode(t, false)); });
 }
-function openGacha() { closeSheet(); setTab("gacha"); }
 // Who is holding this phone is asked once, right after the first unlock, with a button per person.
 var whoAsked = false;
 function askWho() {

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ふたりのいきたいリスト</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFF4E8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="いきたいリスト">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div class="app">
+<section class="page" id="pg-home" hidden>
+<div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p></div>
+<button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
+<div id="hm-plans"></div>
+<button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><em id="hm-hero-b"></em></button>
+<div class="hm-stats" id="hm-stats"></div>
+<h2 class="hm-h">ふたりとも行きたい</h2>
+<div class="hm-scroll" id="hm-both"></div>
+<h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
+<div id="hm-news"></div>
+<button type="button" class="hm-pick" id="pick-btn">どこ行く？<small>ランダムで1つ選ぶ ›</small></button>
+</section>
+<section class="page" id="pg-mem" hidden>
+<div class="hm-head"><h1>思い出</h1><p>ふたりで行ったところ・やったこと</p></div>
+<div id="mem-body"></div>
+</section>
+<section class="page" id="pg-gacha" hidden>
+<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p></div>
+<p class="empty" id="g-empty" hidden></p>
+<div id="gacha-view" hidden>
+<div class="capsule-wrap"><div class="capsule" id="g-cap"></div></div>
+<p class="g-result" id="g-result" aria-live="polite"></p>
+<button type="button" class="primary" id="g-draw">ガチャを引く</button>
+<div class="g-box">
+<div class="lbl" id="g-stamp-label"></div>
+<div class="dots" id="g-dots"></div>
+<button type="button" class="secondary" id="g-exchange">10個で「ちいさなおねがい券」と交換</button>
+</div>
+<div class="g-box">
+<div class="lbl">もっている券</div>
+<div id="g-tickets"></div>
+</div>
+<div class="g-box">
+<div class="lbl" id="g-other-label"></div>
+<div id="g-other"></div>
+</div>
+<button type="button" class="text-btn" id="g-switch">名前を選びなおす</button>
+</div>
+</section>
+<section class="page" id="pg-list" hidden>
+<div class="top" id="top">
+<header class="head2">
+<h1><span>いきたい</span>リスト</h1>
+<div class="hbtns">
+<button type="button" class="hbtn" id="q-open" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+<button type="button" class="hbtn" id="opt-open" aria-label="並び順と表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
+<button type="button" class="hbtn" id="pick-btn2" aria-label="どこ行く？（ランダムで選ぶ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></button>
+</div>
+</header>
+<div class="filters">
+<div class="row">
+<div class="seg" id="f-kind" role="group" aria-label="種類でしぼる">
+<button type="button" data-v="all" aria-pressed="true">ぜんぶ</button>
+<button type="button" data-v="place" aria-pressed="false">場所</button>
+<button type="button" data-v="food" aria-pressed="false">ごはん</button>
+<button type="button" data-v="do" aria-pressed="false">やりたい</button>
+</div>
+</div>
+<div class="row2">
+<div class="stat" id="f-status" role="group" aria-label="行ったかどうかでしぼる">
+<button type="button" data-v="todo" aria-pressed="true">これから<b id="n-todo">0</b></button>
+<button type="button" data-v="done" aria-pressed="false">行った<b id="n-done">0</b></button>
+</div>
+<div class="tags-scroll" id="f-tags" role="group" aria-label="タグでしぼる"></div>
+</div>
+</div>
+<div class="search" id="q-wrap" role="search" hidden>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+<input type="search" id="q" placeholder="さがす（なまえ・メモ・タグ・感想）" aria-label="リストをさがす" autocomplete="off" enterkeyhint="search">
+<button type="button" id="q-clear" aria-label="検索をやめる">×</button>
+</div>
+</div>
+<div class="ptr" id="ptr" hidden></div>
+<div class="net" id="net" hidden role="status"></div>
+<p class="search-info" id="q-info" hidden></p>
+<p class="notice" id="notice" hidden></p>
+<button type="button" class="news" id="news" hidden><b id="news-text"></b><small id="news-act"></small></button>
+<div class="tip" id="tip" hidden><span>カードを<b>右へスワイプ</b>で「行った！」、<b>左へスワイプ</b>で消せます。タップすると中身を見られます。</span><button type="button" id="tip-ok">OK</button></div>
+<main class="list" id="list" aria-live="polite"></main>
+</section>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
+<button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
+<button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
+<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加">＋</button></span>
+<button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
+<button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
+</nav>
+<div class="backdrop" id="backdrop" hidden>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<div class="grip"></div>
+<div class="sheet-head">
+<h2 id="sheet-title">いきたいを追加</h2>
+<button type="button" class="x" data-close aria-label="とじる">×</button>
+</div>
+<form id="item-form" novalidate>
+<div class="field">
+<label for="i-url">URL（Googleマップやお店のページ）</label>
+<div class="urlrow">
+<input type="url" id="i-url" inputmode="url" placeholder="https://maps.app.goo.gl/…" autocomplete="off">
+<button type="button" id="i-paste">貼り付け</button>
+</div>
+<p class="hint" id="i-hint" aria-live="polite"></p>
+</div>
+<div class="field">
+<label for="i-title">なまえ</label>
+<input type="text" id="i-title" maxlength="80" placeholder="お店・場所・やりたいこと" autocomplete="off">
+</div>
+<p class="hint" id="i-sum"></p>
+<button type="button" class="more-btn" id="i-more-btn">くわしく（種類・タグ・メモ）</button>
+<div id="i-more" hidden>
+<div class="field">
+<span class="lbl">種類</span>
+<div class="seg" id="i-kind" role="group" aria-label="種類">
+<button type="button" data-v="place" aria-pressed="false">場所</button>
+<button type="button" data-v="food" aria-pressed="true">ごはん</button>
+<button type="button" data-v="do" aria-pressed="false">やりたいこと</button>
+</div>
+</div>
+<div class="field">
+<span class="lbl">タグ</span>
+<div class="pick" id="i-tags"></div>
+<div class="newtag">
+<input type="text" id="i-newtag" maxlength="12" placeholder="新しいタグ" autocomplete="off" aria-label="新しいタグ">
+<button type="button" id="i-newtag-btn">タグを足す</button>
+</div>
+</div>
+<div class="field">
+<label for="i-memo">メモ</label>
+<textarea id="i-memo" maxlength="300" placeholder="食べたいメニュー、行きたい季節など"></textarea>
+</div>
+<div class="field">
+<label for="i-yomi">よみ（さがす用・なくてもOK）</label>
+<input type="text" id="i-yomi" maxlength="80" placeholder="例：すしさいとう" autocomplete="off">
+</div>
+</div>
+<div class="field" id="f-by">
+<label for="i-by">追加する人</label>
+<input type="text" id="i-by" maxlength="10" placeholder="なまえ（次から自動で入ります）" autocomplete="off">
+</div>
+<p class="err" id="i-err" role="alert"></p>
+<div class="btns">
+<button type="button" class="secondary" data-close>やめる</button>
+<button type="submit" class="primary" id="i-save">リストに入れる</button>
+</div>
+<div class="subbtns" id="i-sub" hidden>
+<button type="button" class="text-btn" id="i-undo">「これから」に戻す</button>
+<button type="button" class="text-btn danger" id="i-del">このカードを消す</button>
+</div>
+</form>
+<form id="review-form" novalidate hidden>
+<div class="field">
+<span class="lbl">評価</span>
+<div class="rate" id="r-stars" role="group" aria-label="星の数">
+<button type="button" data-n="1" aria-label="星1">★</button>
+<button type="button" data-n="2" aria-label="星2">★</button>
+<button type="button" data-n="3" aria-label="星3">★</button>
+<button type="button" data-n="4" aria-label="星4">★</button>
+<button type="button" data-n="5" aria-label="星5">★</button>
+</div>
+</div>
+<div class="field">
+<label for="r-comment">コメント</label>
+<textarea id="r-comment" maxlength="400" placeholder="おいしかったもの、また行きたいかなど"></textarea>
+</div>
+<p class="err" id="r-err" role="alert"></p>
+<div class="btns">
+<button type="button" class="secondary" data-close>あとで</button>
+<button type="submit" class="primary">感想をのこす</button>
+</div>
+<div class="subbtns">
+<button type="button" class="text-btn" id="r-undo">チェックを取り消す</button>
+</div>
+</form>
+<div id="detail-view" hidden>
+<div>
+<div class="kind" id="d-kind"></div>
+<p class="pick-name" id="d-name"></p>
+<div class="ctags" id="d-tags"></div>
+<p class="d-memo" id="d-memo"></p>
+<p class="d-by" id="d-by"></p>
+<div class="review d-review" id="d-review" hidden></div>
+</div>
+<button type="button" class="want d-want" id="d-want"></button>
+<div class="field d-plan" id="d-plan-row">
+<label for="d-plan">行く日</label>
+<div class="urlrow"><input type="date" id="d-plan"><button type="button" id="d-plan-clear">けす</button></div>
+<p class="hint" id="d-plan-text"></p>
+</div>
+<div class="btns"><a class="primary" id="d-link" target="_blank" rel="noopener noreferrer"></a></div>
+<div class="btns">
+<button type="button" class="secondary grow" id="d-check"></button>
+<button type="button" class="secondary grow" id="d-edit">なおす</button>
+</div>
+<div class="btns"><button type="button" class="secondary grow d-close" data-close>とじる</button></div>
+</div>
+<div id="opt-view" hidden>
+<div class="field">
+<span class="lbl">並び順</span>
+<div class="tools">
+<select id="f-sort" aria-label="並び替え">
+<option value="new">新しい順</option>
+<option value="old">古い順</option>
+<option value="rating">評価順</option>
+</select>
+</div>
+</div>
+<div class="field">
+<span class="lbl">表示</span>
+<div class="tools">
+<div class="seg" id="f-view" role="group" aria-label="表示の切り替え">
+<button type="button" data-v="list" aria-pressed="true">リスト</button>
+<button type="button" data-v="grid" aria-pressed="false">タイル</button>
+</div>
+</div>
+</div>
+<button type="button" class="secondary" id="trash-open">ごみ箱</button>
+<div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
+</div>
+<div id="trash-view" hidden>
+<p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>
+<div id="trash-list"></div>
+<div class="btns"><button type="button" class="secondary grow" data-close>とじる</button></div>
+</div>
+<div id="pick-view" hidden>
+<div>
+<div class="kind" id="pick-kind"></div>
+<p class="pick-name" id="pick-name"></p>
+<p class="pick-both" id="pick-both" hidden>ふたりとも行きたい！</p>
+<div class="ctags" id="pick-tags"></div>
+</div>
+<div class="btns">
+<button type="button" class="secondary" id="pick-again">もう一回</button>
+<a class="primary" id="pick-link" target="_blank" rel="noopener noreferrer">リンクをひらく</a>
+</div>
+</div>
+<div id="who-view" hidden>
+<p class="hint">ハート・新着・ガチャは名前ごとに記録されます。自分の名前を押してください。</p>
+<div class="pick" id="who-list"></div>
+<div class="newtag" id="who-new">
+<input type="text" id="who-name" maxlength="10" placeholder="なまえを登録" autocomplete="off" aria-label="なまえを登録">
+<button type="button" id="who-add">登録</button>
+</div>
+<p class="err" id="who-err" role="alert"></p>
+</div>
+</div>
+</div>
+<div class="jp" id="jp" hidden role="dialog" aria-modal="true" aria-label="大当たり">
+<div class="jp-rays" aria-hidden="true"></div>
+<div class="jp-in">
+<p class="jp-t">大当たり！</p>
+<div class="jp-ticket"><i></i><small>10% の大当たり</small><b>おねがい券</b><span>1枚ゲット！</span></div>
+<p class="jp-s" id="jp-s"></p>
+<button type="button" class="primary" id="jp-ok">やった！</button>
+</div>
+</div>
+<div class="lock" id="lock" hidden>
+<form id="lock-form" novalidate>
+<h2>ふたりの<br><span>いきたい</span>リスト</h2>
+<label for="lock-pass">パスワード</label>
+<input type="password" id="lock-pass" inputmode="numeric" autocomplete="off" maxlength="32">
+<p class="err" id="lock-err" role="alert"></p>
+<button type="submit" class="primary" id="lock-btn">ひらく</button>
+</form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>/*__JS__*/</script>
+</body>
+</html>

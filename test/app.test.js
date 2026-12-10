@@ -1,0 +1,233 @@
+// Runs the real page script against a small stand-in for the browser, talking to the real server code
+// (server/Code.gs) through stand-ins for the Google services. Two or more simulated phones share one sheet.
+// Run from the repository root:  python3 tools/build.py && node test/app.test.js
+const fs=require('fs');
+const path=require('path'), root=path.join(__dirname,'..');
+// The page is tested exactly as shipped: the script is taken out of the built index.html.
+const src=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1], gsrc=fs.readFileSync(path.join(root,'server','Code.gs'),'utf8');
+function mkEl(id){const o=mk0(id);let t="";Object.defineProperty(o,"textContent",{get(){return t},set(v){t=v;o.childNodes.length=0}});return o}
+function mk0(id){return {id,value:"",hidden:false,dataset:{},style:{},h:{},childNodes:[],className:"",disabled:false,attrs:{},
+ classList:{add(){},toggle(){},remove(){}},appendChild(c){this.childNodes.push(c);return c},setAttribute(k,v){this.attrs[k]=v},removeAttribute(){},
+ addEventListener(t,f){this.h[t]=f},querySelectorAll(){return []},focus(){},blur(){},closest(){return null},content:{firstChild:{}},offsetWidth:320,setPointerCapture(){}};}
+const sheets={}, props={}, cacheStore={};
+function mkSheet(nm){const rows=[];let head=false;const o={rows,name:nm,getName:()=>o.name,setName(n){if(sheets[n])throw new Error('dup');delete sheets[o.name];o.name=n;sheets[n]=o},hideSheet(){},
+ copyTo(){const c=mkSheet('copy'+Math.random());c.appendRow(['h']);rows.forEach(r=>c.appendRow(r));sheets[c.name]=c;return c},
+ getLastRow:()=>rows.length+(head?1:0),appendRow(r){if(!head){head=true;return}rows.push(r.slice())},setFrozenRows(){},
+ getRange(r,c,n,w){return {getValues:()=>rows.slice(r-2,r-2+n).map(x=>x.slice(c-1,c-1+w)),setValues(v){v.forEach((vr,i)=>vr.forEach((x,j)=>{rows[r-2+i][c-1+j]=x}))}}},deleteRow(r){rows.splice(r-2,1)}};return o}
+const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=mkSheet(n)),getSheets:()=>Object.values(sheets),deleteSheet:s=>{delete sheets[s.getName()]}};
+let T=new Date('2026-12-09T12:00:00+09:00').getTime();
+const RealDate=Date; class FDate extends RealDate{constructor(...a){if(a.length)super(...a);else super(T)} static now(){return T}}
+let RND=0.5;
+const env={Math:Object.assign(Object.create(Math),{random:()=>RND}),SpreadsheetApp:{getActiveSpreadsheet:()=>ss},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
+ Utilities:{getUuid:()=>'u'+Math.floor(Math.random()*1e12),formatDate:(d)=>new RealDate(d.getTime()+9*3600e3).toISOString().slice(0,10)},
+ CacheService:{getScriptCache:()=>({get:k=>cacheStore[k]||null,put(k,v){cacheStore[k]=v}})},
+ PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty(k,v){props[k]=v}})},
+ ContentService:{MimeType:{JSON:'json'},createTextOutput:t=>({t,setMimeType(){return this}})},
+ Date:FDate};
+const names=Object.keys(env);
+const server=new Function(...names,gsrc+';return {doPost,listItems,saveItem};')(...names.map(k=>env[k]));
+const P='CHANGE-ME';
+const fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,3));const out=server.doPost({postData:{contents:o.body}});return {ok:true,status:200,json:async()=>JSON.parse(out.t)}};
+function client(search){const els={},store={},win={};let vis='visible';const dh={};
+  const document={getElementById:id=>els[id]||(els[id]=Object.assign(mkEl(id),['backdrop','jp','q-wrap','lock','tip','news'].includes(id)?{hidden:true}:{})),createElement:t=>mkEl(t),createTextNode:t=>({text:t}),addEventListener(t,f){dh[t]=f},get visibilityState(){return vis}};
+  const location={search:search||'',pathname:'/f/'};let replaced=null;
+  let depth=0,left=false;const history={pushState(){depth++},replaceState(a,b,c){if(c!==undefined)replaced=c;location.search=''},back(){left=true}};
+  const window={addEventListener(t,f){win[t]=f}};
+  const localStorage={getItem:k=>k in store?store[k]:null,setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}};
+  const c={els,store,boot(){for(const k in els)delete els[k];new Function('document','window','localStorage','navigator','setInterval','fetch','location','history','Date','URLSearchParams',src)(document,window,localStorage,{},()=>0,fetch,location,history,FDate,URLSearchParams)},
+    back(){depth--;win.popstate()},get depth(){return depth},get left(){return left},hide(){vis='hidden';dh.visibilitychange()},show(){vis='visible';dh.visibilitychange()},get replaced(){return replaced}};
+  return c;}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const assert=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1}else console.log('ok  ',m)};
+const cards=c=>c.els.list.childNodes.filter(n=>/card/.test(n.className));
+const flat=n=>[n].concat(...(n.childNodes||[]).map(flat));
+const txt=n=>flat(n).map(x=>x.textContent||x.text||'').join('|');
+const btn=(card,cls)=>flat(card).find(x=>x.className&&x.className.split(' ').includes(cls));
+const rows=()=>server.listItems(null,P);
+const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify({fn,arg,pass:P})}}).t);
+(async()=>{
+  const A=client(), B=client();
+  A.store['futari-pass']=P; A.store['futari-me']='しょう'; A.store['futari-filter']=JSON.stringify({kind:'all',status:'all',tag:null});
+  B.store['futari-pass']=P; B.store['futari-me']='あや'; B.store['futari-filter']=A.store['futari-filter'];
+  server.saveItem({title:'すし屋',kind:'food',by:'しょう',createdAt:T-9e6},P);
+  server.saveItem({title:'水族館',kind:'place',by:'あや',createdAt:T-8e6},P);
+  post('joinMember','しょう'); post('joinMember','あや');
+  A.boot(); B.boot(); await sleep(60);
+  assert(!A.els['who-list'] || A.els['who-list'].childNodes.length===0,'a known person is not asked who they are');
+  assert(cards(A).length===2,'list loads over the new connection');
+  assert(A.els.news.hidden===true,'first visit shows no news banner');
+  // hearts
+  let sushiA=cards(A).find(c=>/すし屋/.test(txt(c)));
+  btn(sushiA,'want-tile').h.click(); await sleep(40);
+  assert(JSON.stringify(rows().find(r=>r.title==='すし屋').want)==='["しょう"]','heart saved for one person');
+  // B is stale (has not reloaded) and hearts the same card: A's heart must survive
+  let sushiB=cards(B).find(c=>/すし屋/.test(txt(c)));
+  btn(sushiB,'want-tile').h.click(); await sleep(40);
+  assert(rows().find(r=>r.title==='すし屋').want.sort().join()==='あや,しょう','second heart from a stale phone keeps the first');
+  // editing the card elsewhere keeps hearts
+  server.saveItem({id:rows().find(r=>r.title==='すし屋').id,memo:'予約いる'},P);
+  assert(rows().find(r=>r.title==='すし屋').want.length===2,'editing a card keeps hearts');
+  A.hide(); T+=5*60e3; A.show(); await sleep(60);
+  sushiA=cards(A)[0];
+  assert(/すし屋/.test(txt(sushiA))&&/both/.test(sushiA.className)&&/ふたりとも/.test(txt(sushiA)),'both-wanted card is marked and first');
+  // pick prefers both-wanted
+  let hit=0; for(let i=0;i<200;i++){A.els['pick-btn'].h.click(); if(A.els['pick-name'].textContent==='すし屋')hit++; A.els['pick-again']&&0;}
+  assert(A.els['pick-both'].hidden===(A.els['pick-name'].textContent!=='すし屋'),'pick view says when both want it');
+  // un-heart
+  btn(cards(A)[0],'want-tile').h.click(); await sleep(40);
+  assert(rows().find(r=>r.title==='すし屋').want.join()==='あや','heart can be removed, other stays');
+  // news: B adds + marks done + reviews while A is away
+  A.hide(); T+=60*60e3;
+  B.els['i-title'].value='カフェ'; B.els['add-btn']&&0;
+  server.saveItem({title:'パン屋',kind:'food',by:'あや',createdAt:T},P);
+  const aq=cards(B).find(c=>/水族館/.test(txt(c)));
+  btn(aq,'check').h.click(); await sleep(40);
+  B.els['r-comment'].value='たのしかった'; B.els['review-form'].h.submit({preventDefault(){}}); await sleep(40);
+  const r=rows().find(x=>x.title==='水族館');
+  assert(r.done&&r.doneBy==='あや'&&r.reviewBy==='あや'&&r.reviewAt===T,'done/review record who did it');
+  T+=10*60e3; A.show(); await sleep(60);
+  assert(A.els.news.hidden===false && /あや/.test(A.els['news-text'].textContent) && /追加 1件/.test(A.els['news-text'].textContent) && /行った 1件/.test(A.els['news-text'].textContent) && /感想 1件/.test(A.els['news-text'].textContent),'banner: '+A.els['news-text'].textContent);
+  assert(cards(A).filter(c=>flat(c).some(x=>x.className==='nb')).length===2,'two cards carry a badge');
+  assert(B.els.news.hidden===true,'the person who did it sees no banner');
+  A.els.news.h.click(); console.log(cards(A).length, A.els['news-text'].textContent, cards(A).map(c=>txt(c).slice(0,40)));
+  assert(cards(A).length===2 && /新着だけ/.test(A.els['news-text'].textContent),'tapping the banner shows only the new ones');
+  A.els.news.h.click();
+  assert(cards(A).length===3 && A.els.news.hidden===true,'tapping again returns and clears the banner');
+  // share target
+  const C=client('?title='+encodeURIComponent('ラーメン一番')+'&text='+encodeURIComponent('ラーメン一番\nhttps://maps.app.goo.gl/AbCd123'));
+  C.store['futari-pass']=P; C.store['futari-me']='しょう'; C.boot(); await sleep(40);
+  assert(C.els['i-url'].value==='https://maps.app.goo.gl/AbCd123' && C.els['i-title'].value==='ラーメン一番' && C.els.backdrop.hidden===false,'shared place opens the add form filled in');
+  assert(C.replaced==='/f/','shared text is removed from the address');
+  const D=client('?text='+encodeURIComponent('https://maps.app.goo.gl/Zz9'));
+  D.boot(); await sleep(20);
+  assert(D.els.lock.hidden===false && D.els['i-url'].value==='','locked: share waits for the password');
+  D.els['lock-pass'].value=P; await D.els['lock-form'].h.submit({preventDefault(){}}); await sleep(40);
+  assert(D.els['i-url'].value==='https://maps.app.goo.gl/Zz9','after unlocking the shared link is filled in');
+  // search
+  A.els.q.value='スイゾク'; A.els.q.h.input();
+  assert(cards(A).length===1,'katakana reading of a common word finds the kanji name');
+  A.els.q.value='ぱん'; A.els.q.h.input();
+  assert(cards(A).length===1 && /パン屋/.test(txt(cards(A)[0])),'hiragana finds katakana');
+  A.els.q.value='たのしかった'; A.els.q.h.input();
+  assert(cards(A).length===1 && /水族館/.test(txt(cards(A)[0])),'search reaches comments and done cards');
+  A.els.q.value='あや ごはん'; A.els.q.h.input();
+  assert(cards(A).length===1 && /パン屋/.test(txt(cards(A)[0])),'two words must both match');
+  A.els.q.value='zzz'; A.els.q.h.input();
+  assert(cards(A).length===0 && /見つかりません/.test(txt(A.els.list)),'no match message');
+  A.els['q-clear'].h.click();
+  assert(cards(A).length===3 && A.els['q-info'].hidden===true,'clearing restores the list');
+  // readings
+  A.els.q.value='すいぞくかん'; A.els.q.h.input();
+  assert(cards(A).length===1 && /水族館/.test(txt(cards(A)[0])),'a common kana reading finds the kanji name');
+  A.els.q.value='すし'; A.els.q.h.input();
+  assert(cards(A).length===1 && /すし屋/.test(txt(cards(A)[0])),'kana still matches kana');
+  A.els.q.value=''; A.els.q.h.input();
+  // own reading field
+  const pan=cards(A).find(c=>/パン屋/.test(txt(c)));
+  pan.h.click({target:{closest(){return null}}});
+  assert(A.els['detail-view'].hidden===false && A.els['d-name'].textContent==='パン屋' && A.els['item-form'].hidden===true,'tapping a card opens the read-only detail, not the editor');
+  A.els['d-want'].h.click(); await sleep(40);
+  assert(rows().find(r=>r.title==='パン屋').want.join()==='しょう' && /しょう が行きたい/.test(txt(A.els['d-want'])),'heart works from the detail sheet');
+  A.els['d-edit'].h.click();
+  assert(A.els['item-form'].hidden===false && A.els['i-title'].value==='パン屋','edit opens from the detail sheet');
+  A.els['i-yomi'].value='ぶーらんじぇりー'; A.els['item-form'].h.submit({preventDefault(){}}); await sleep(40);
+  assert(rows().find(r=>r.title==='パン屋').yomi==='ぶーらんじぇりー' && rows().find(r=>r.title==='パン屋').want.length===1,'reading is saved and hearts survive an edit');
+  A.els.q.value='ブーランジェリー'; A.els.q.h.input();
+  assert(cards(A).length===1 && /パン屋/.test(txt(cards(A)[0])),'the reading field is searchable');
+  A.els['q-clear'].h.click();
+  assert(A.els.tip.hidden===false,'swipe hint shows until dismissed');
+  A.els['tip-ok'].h.click();
+  assert(A.els.tip.hidden===true && A.store['futari-tip']==='1','swipe hint stays dismissed');
+  // tabs
+  assert(A.els['pg-home'].hidden===false && A.els['pg-list'].hidden===true,'app opens on the home tab');
+  A.els['t-home'].h.click();
+  assert(/しょうさん/.test(A.els['hm-hi'].textContent) && txt(A.els['hm-stats']).replace(/\|/g,'').includes('これから'),'home greets by name and shows counts: '+txt(A.els['hm-stats']));
+  A.els['t-mem'].h.click();
+  assert(A.els['pg-mem'].hidden===false && /水族館/.test(txt(A.els['mem-body'])) && /たのしかった/.test(txt(A.els['mem-body'])),'memories lists what was visited with its comment');
+  A.els['t-gacha'].h.click(); await sleep(40);
+  assert(A.els['pg-gacha'].hidden===false,'gacha has its own tab');
+  A.els['t-list'].h.click();
+  assert(A.els['pg-list'].hidden===false && A.els['pg-gacha'].hidden===true && A.els['t-list'].attrs['aria-current']==='page','list tab shows the list');
+  // planned day
+  const kf=cards(A).find(c=>/パン屋/.test(txt(c))); kf.h.click({target:{closest(){return null}}});
+  const dd=new Date(T+9*3600e3+10*864e5).toISOString().slice(0,10);
+  A.els['d-plan'].value=dd; A.els['d-plan'].h.change(); await sleep(40);
+  assert(rows().find(r=>r.title==='パン屋').plan===dd,'planned day is saved');
+  assert(/✓/.test(A.els['d-plan-text'].textContent) && /このまま閉じてOK/.test(A.els['d-plan-text'].textContent) && /決めました/.test(txt(A.els.toast)) ,'after choosing a date the sheet says it is saved: '+A.els['d-plan-text'].textContent);
+  flat(A.els.toast).find(x=>x.className==='undo').h.click(); await sleep(40);
+  assert(rows().find(r=>r.title==='パン屋').plan==='' && A.els['d-plan'].value==='','undo takes the date back');
+  A.els['d-plan'].value=dd; A.els['d-plan'].h.change(); await sleep(40);
+  assert(/あと10日/.test(txt(cards(A)[0])) && /パン屋/.test(txt(cards(A)[0])),'card with a date shows the countdown and moves to the top: '+txt(cards(A)[0]).slice(0,60));
+  A.els['t-home'].h.click();
+  assert(A.els['hm-next'].hidden===false && A.els['hm-next-n'].textContent==='10' && A.els['hm-next-t'].textContent==='パン屋','home shows the next outing with days left');
+  T+=10*864e5; A.els['t-home'].h.click();
+  assert(A.els['hm-next-n'].textContent==='今日！','on the day it says today');
+  T+=864e5; A.els['t-home'].h.click();
+  assert(A.els['hm-next'].hidden===true && /もう行った/.test(txt(A.els['hm-plans'])),'after the day passes it asks whether you went');
+  server.saveItem({id:rows().find(r=>r.title==='パン屋').id,plan:'not-a-date'},P);
+  assert(rows().find(r=>r.title==='パン屋').plan==='','server refuses a malformed date');
+  T-=11*864e5;
+  // back button
+  A.els.jp=A.els.jp||{hidden:true}; A.els.jp.hidden=true; A.els['q-wrap'].hidden=true; A.els['q-clear'].h.click();
+  A.els['t-list'].h.click();
+  const bc=cards(A)[0]; bc.h.click({target:{closest(){return null}}});
+  assert(A.els.backdrop.hidden===false,'(setup) a sheet is open on the list tab');
+  A.els['d-edit'].h.click();
+  assert(A.els['item-form'].hidden===false,'(setup) editor opened from the detail sheet');
+  A.back();
+  assert(A.els.backdrop.hidden===false && A.els['detail-view'].hidden===false && A.els['item-form'].hidden===true,'back from the editor returns to the detail sheet');
+  A.back();
+  assert(A.els.backdrop.hidden===true && A.els['pg-list'].hidden===false && !A.left && A.depth===1,'back closes the sheet and stays in the app');
+  A.els['q-open'].h.click(); A.back();
+  assert(A.els['q-wrap'].hidden===true && A.els['pg-list'].hidden===false,'back closes the search');
+  A.back();
+  assert(A.els['pg-home'].hidden===false && !A.left && A.depth===1,'back from another tab returns to home');
+  A.back();
+  assert(!A.left && /もう一度/.test(A.els.toast.textContent) && A.depth===1,'back on home asks once more instead of closing');
+  A.back();
+  assert(A.left===true,'a second back right away leaves the app');
+  // trash + backup
+  A.els['t-list'].h.click();
+  const before=rows().length, tid=rows().find(r=>r.title==='すし屋').id;
+  A.els['i-title']&&0;
+  // delete through the app (same call the swipe makes)
+  post('deleteItem',tid);
+  assert(rows().length===before-1 && post('listItems','all').result.find(r=>r.id===tid).deleted>0,'deleting moves the card to the trash: hidden from old screens, kept for the new one');
+  A.hide(); T+=120e3; A.show(); await sleep(60);
+  assert(!cards(A).some(c=>/すし屋/.test(txt(c))) && /ごみ箱（1）/.test(A.els['trash-open'].textContent),'the trashed card leaves the list and is counted in the trash');
+  A.els['trash-open'].h.click();
+  assert(/すし屋/.test(txt(A.els['trash-list'])) && /あと30日/.test(txt(A.els['trash-list'])),'trash shows the card and the days left');
+  flat(A.els['trash-list']).find(x=>x.textContent==='もどす').h.click(); await sleep(40);
+  assert(rows().some(r=>r.id===tid) && cards(A).some(c=>/すし屋/.test(txt(c))),'restore brings it back for both people');
+  const nb=()=>Object.keys(sheets).filter(n=>/^控え_items_/.test(n)).length, nb0=nb();
+  assert(nb0>=1 && sheets[Object.keys(sheets).find(n=>/^控え_items_/.test(n))].rows.length>0,'a copy of the sheet is kept on the first change of the day: '+Object.keys(sheets).join(','));
+  post('deleteItem',tid); T+=31*864e5; post('saveItem',{title:'あたらしい',kind:'food'});
+  assert(!post('listItems','all').result.some(r=>r.id===tid) && nb()===nb0+1,'after 30 days the trash is emptied, and a new daily copy is made');
+  T-=31*864e5;
+  // asked who you are
+  const F=client(); F.store['futari-pass']=P; F.els; F.boot(); await sleep(80);
+  assert(F.els.backdrop.hidden===false && F.els['who-view'].hidden===false && F.els['who-list'].childNodes.length===2,'a new phone is asked who is using it, with a button per person');
+  F.els['who-list'].childNodes[1].h.click();
+  assert(F.store['futari-me']==='あや' && F.els.backdrop.hidden===true,'one tap picks the name');
+  // jackpot
+  const E=client(); E.store['futari-pass']=P; E.store['futari-me']='しょう';
+  E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);
+  RND=0.95; E.els['g-draw'].h.click(); await sleep(60);
+  assert(/hot/.test(E.els['g-cap'].className) && E.els.jp===undefined,'a jackpot is teased first: capsule turns gold, overlay not yet shown');
+  await sleep(2400);
+  assert(E.els.jp.hidden===false && /しょうさん/.test(E.els['jp-s'].textContent),'then the jackpot screen appears');
+  E.els['jp-ok'].h.click();
+  assert(E.els.jp.hidden===true && /おねがい券/.test(E.els['g-result'].textContent),'closing it returns to the gacha page with the result');
+  RND=0.5;
+  // instant gacha card from the phone's saved copy
+  assert(/"drawnToday":"big"/.test(E.store['futari-gacha']||''),'gacha state is kept on the phone');
+  E.boot();
+  assert(E.els['hm-hero'].hidden===false && /おねがい券/.test(E.els['hm-hero-t'].textContent),'home gacha card shows immediately on reopen, before any reply: '+E.els['hm-hero-t'].textContent);
+  await sleep(60); T+=864e5; E.boot();
+  assert(E.els['hm-hero-t'].textContent==='今日のガチャ' && E.els['g-dot'].hidden===false,'next day the saved copy offers a new draw');
+  await sleep(60); T-=864e5;
+  E.store['futari-gacha']='{"members":["x"],"players":{}}'; E.boot();
+  assert(E.els['hm-hero'].hidden!==false ? true : !/undefined/.test(E.els['hm-hero-t'].textContent),'a broken saved copy is ignored');
+  await sleep(60);
+  console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
+})();

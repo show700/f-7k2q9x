@@ -1303,7 +1303,7 @@ $("detail-view").hidden = which !== "detail";
 $("opt-view").hidden = which !== "opt";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
-if (!histPushed) { try { history.pushState({ sheet: 1 }, ""); histPushed = true; } catch (e) {} }
+
 }
 function closeSheet() { $("backdrop").hidden = true; titleSeq++; }
 function renderFormTags() {
@@ -1856,7 +1856,24 @@ try { $("i-url").blur(); } catch (e) {}
 $("pick-btn").addEventListener("click", showPick);
 $("pick-again").addEventListener("click", showPick);
 $("f-sort").addEventListener("change", function () { sortBy = $("f-sort").value; render(); });
-window.addEventListener("popstate", function () { histPushed = false; closeSheet(); });
+// ---- the phone's back button: step back inside the app first, leave only from the home tab on a second press ----
+var lastBack = 0;
+function guard() { try { history.pushState({ guard: 1 }, ""); } catch (e) {} }
+function onBack() {
+if (!$("jp").hidden) { $("jp").hidden = true; return true; }
+if (!$("backdrop").hidden) { closeSheet(); return true; }
+if (tab === "list" && !$("q-wrap").hidden) { $("q").value = ""; $("q-wrap").hidden = true; render(); return true; }
+if (tab === "list" && (newOnly || bothOnly)) { newOnly = false; bothOnly = false; render(); return true; }
+if (tab !== "home") { setTab("home"); return true; }
+return false;
+}
+window.addEventListener("popstate", function () {
+if (onBack()) { guard(); return; }
+if (Date.now() - lastBack < 2500) { try { history.back(); } catch (e) {} return; }
+lastBack = Date.now();
+toast("もう一度「戻る」を押すと閉じます");
+guard();
+});
 // A newer version fetched in the background is picked up the next time the app is brought back, never mid-task.
 var updateReady = false;
 if ("serviceWorker" in navigator) {
@@ -2066,6 +2083,8 @@ var cached = pass ? JSON.parse(localStorage.getItem("futari-cache") || "null") :
 if (Array.isArray(cached)) { items = cached.filter(function (r) { return r && r.id; }).map(function (r) { return normalize(r.id, r); }); loaded = true; }
 } catch (e) {}
 if (pass) gRecall();
+try { history.replaceState({ base: 1 }, ""); } catch (e) {}
+guard();
 setTab("home");
 if (G) gBar();
 render();

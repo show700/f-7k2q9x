@@ -151,6 +151,10 @@
 <textarea id="i-memo" maxlength="300" placeholder="食べたいメニュー、行きたい季節など"></textarea>
 </div>
 <div class="field">
+<label for="i-insta">インスタのリンク（あれば）</label>
+<input type="url" id="i-insta" inputmode="url" placeholder="https://www.instagram.com/…" autocomplete="off">
+</div>
+<div class="field">
 <label for="i-yomi">よみ（さがす用・なくてもOK）</label>
 <input type="text" id="i-yomi" maxlength="80" placeholder="例：すしさいとう" autocomplete="off">
 </div>
@@ -210,6 +214,7 @@
 </div>
 <div class="btns"><a class="primary" id="d-link" target="_blank" rel="noopener noreferrer"></a></div>
 <div class="btns d-share">
+<a class="secondary grow insta" id="d-insta" target="_blank" rel="noopener noreferrer" hidden>Instagramでみる</a>
 <a class="secondary grow line" id="d-line" target="_blank" rel="noopener noreferrer">LINEでおくる</a>
 </div>
 <div class="btns">

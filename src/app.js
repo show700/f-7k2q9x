@@ -75,6 +75,7 @@ return {
 id: id,
 title: str(d.title, 80) || "（なまえなし）",
 url: safeUrl(d.url),
+insta: safeUrl(d.insta),
 kind: d.kind === "place" || d.kind === "do" ? d.kind : "food",
 tags: Array.isArray(d.tags) ? d.tags.filter(function (t) { return typeof t === "string" && t; }).slice(0, 12).map(function (t) { return t.slice(0, 12); }) : [],
 memo: str(d.memo, 300),
@@ -177,8 +178,14 @@ render();
 }
 function unsent(it) { return outbox.some(function (op) { return op.arg === it.id || (op.arg && op.arg.id === it.id); }); }
 function mapSearch(name) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name); }
-function findUrl(it) { return it.url || (it.kind === "do" ? "https://www.google.com/search?q=" + encodeURIComponent(it.title) : mapSearch(it.title)); }
-function findLabel(it) { return it.url ? "リンクをひらく" : it.kind === "do" ? "しらべる" : "地図でさがす"; }
+// A card can carry two links: where it is (a map or the place's own page) and where it was found (Instagram).
+// A card saved straight from Instagram may have no name yet; it shows a placeholder until one is typed.
+var NONAME = "（なまえはあとで）";
+function isInsta(u) { return /^https?:\/\/([\w-]+\.)?(instagram\.com|instagr\.am)\//i.test(String(u || "")); }
+function noName(it) { return it.title === NONAME; }
+function hasMap(it) { return !!it.url || !noName(it); }
+function findUrl(it) { return it.url || (!hasMap(it) && it.insta) || (it.kind === "do" ? "https://www.google.com/search?q=" + encodeURIComponent(it.title) : mapSearch(it.title)); }
+function findLabel(it) { return it.url ? "リンクをひらく" : !hasMap(it) && it.insta ? "Instagramでみる" : it.kind === "do" ? "しらべる" : "地図でさがす"; }
 function saveCache() {
 try { localStorage.setItem("futari-cache", JSON.stringify(items)); } catch (e) {}
 }
@@ -355,7 +362,7 @@ var pn = planDays(it);
 if (pn !== null) kind.appendChild(el("span", { class: "pl" + (pn < 0 ? " past" : pn <= 3 ? " soon" : ""), text: planLabel(it) }));
 }
 body.appendChild(kind);
-body.appendChild(el("h3", { class: "title", text: it.title }));
+body.appendChild(el("h3", { class: "title" + (noName(it) ? " noname" : ""), text: it.title }));
 if (it.memo) body.appendChild(el("p", { class: "memo", text: it.memo }));
 if (it.tags.length) body.appendChild(el("div", { class: "ctags" }, it.tags.map(function (t) { return el("span", { text: t }); })));
 var byParts = [];
@@ -378,8 +385,8 @@ card.appendChild(rv);
 var side = el("div", { class: "side" });
 var actions = el("div", { class: "actions" });
 if (!sample) {
-var a = el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer", "aria-label": findLabel(it) }, [svg(ICON_PIN)]);
-actions.appendChild(a);
+if (hasMap(it)) actions.appendChild(el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer", "aria-label": findLabel(it) }, [svg(ICON_PIN)]));
+if (it.insta) actions.appendChild(el("a", { class: "link insta", href: it.insta, target: "_blank", rel: "noopener noreferrer", "aria-label": "Instagramでみる", text: "IG" }));
 }
 if (!sample && !it.done && (!readOnly || it.want.length)) {
 var mine = it.want.indexOf(myName()) >= 0;
@@ -530,7 +537,8 @@ form.tags = it ? it.tags.slice() : [];
 form.extraTags = [];
 delArmed = false;
 $("i-url").value = it ? it.url : "";
-$("i-title").value = it ? it.title : "";
+$("i-insta").value = it ? it.insta : "";
+$("i-title").value = it && !noName(it) ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
 $("i-yomi").value = it ? it.yomi : "";
 $("i-newtag").value = "";
@@ -772,7 +780,9 @@ pt.className = "hint" + (it.plan ? " ok" : "") + (it.plan && planJust === it.id 
 pt.textContent = it.plan ? "✓ " + planDay(it) + " に決まっています（" + (planDays(it) === 0 ? "今日！" : planDays(it) > 0 ? "あと" + planDays(it) + "日" : "すぎました") + "）・このまま閉じてOK" : "日にちを選ぶと、その場で保存されます。";
 $("d-plan").className = it.plan && planJust === it.id ? "flash" : "";
 planJust = null;
-var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
+var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it); a.hidden = !hasMap(it);
+$("d-name").className = "pick-name" + (noName(it) ? " noname" : "");
+$("d-insta").hidden = !it.insta; $("d-insta").href = it.insta || "#";
 $("d-line").href = "https://line.me/R/share?text=" + encodeURIComponent(shareText(it));
 $("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
 $("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
@@ -796,9 +806,10 @@ toast(v ? "✓ 行く日を " + planDay(detailItem()) + " に決めました" : 
 // What gets sent to the other person: just the name, the planned day if any, and a link that opens a map.
 // No greeting line: the sender writes their own words in LINE.
 function shareText(it) {
-var lines = [it.title];
+var lines = noName(it) ? [] : [it.title];
 if (!it.done && it.plan) lines.push(planDay(it) + " に行く予定");
-lines.push(findUrl(it));
+if (hasMap(it)) lines.push(findUrl(it));
+if (it.insta) lines.push(it.insta);
 return lines.join("\n");
 }
 function openDetail(it) {
@@ -823,13 +834,16 @@ openReview(it);
 }
 function saveItem(ev) {
 ev.preventDefault();
-var rawUrl = $("i-url").value.trim();
-var url = safeUrl(rawUrl);
+var rawUrl = $("i-url").value.trim(), rawInsta = $("i-insta").value.trim();
+// An Instagram link typed or pasted into the main box belongs in the Instagram slot.
+if (isInsta(rawUrl) && !rawInsta) { rawInsta = rawUrl; rawUrl = ""; }
+var url = safeUrl(rawUrl), insta = safeUrl(rawInsta);
 var title = $("i-title").value.trim().slice(0, 80);
-if (rawUrl && !url) { $("i-err").textContent = "URLの形が正しくないようです。https:// から始まるリンクを貼ってください。"; return; }
+if ((rawUrl && !url) || (rawInsta && !insta)) { $("i-err").textContent = "URLの形が正しくないようです。https:// から始まるリンクを貼ってください。"; return; }
 if (!title && url) title = nameFromUrl(url);
+if (!title && insta) title = NONAME;
 if (!title) { $("i-err").textContent = "なまえを入れてください。"; return; }
-var data = { title: title, url: url, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
+var data = { title: title, url: url, insta: insta, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
 // Only a new card says who I am; fixing the other person's card must not turn me into them.
 try { if (data.by && !form.id && !myName()) localStorage.setItem("futari-me", data.by); } catch (e) {}
 if (form.id) {
@@ -980,6 +994,7 @@ if (GUESS[i][0].test(name)) { form.kind = GUESS[i][1]; form.tags = [GUESS[i][2]]
 }
 async function lookupTitle() {
 if ($("i-title").value.trim()) return;
+if (isInsta($("i-url").value)) { $("i-hint").textContent = "インスタのリンクですね。なまえは、あとからでも入れられます。"; return; }
 var url = safeUrl($("i-url").value);
 if (!url) return;
 var n = nameFromUrl(url);
@@ -1093,6 +1108,14 @@ function consumeShared() {
 if (!sharedIn || locked || readOnly) return;
 var s = sharedIn; sharedIn = null;
 openForm(null);
+if (isInsta(s.url)) {
+// Found on Instagram: keep the link, let the name wait.
+$("i-insta").value = safeUrl(s.url);
+setMore(true);
+$("i-hint").textContent = "インスタから追加します。なまえは、あとからでも入れられます。";
+try { $("i-title").focus(); } catch (e) {}
+return;
+}
 $("i-url").value = safeUrl(s.url);
 if (s.title) { $("i-title").value = s.title; applyGuess(s.title); }
 else if ($("i-url").value) lookupTitle();

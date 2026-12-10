@@ -211,6 +211,28 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(F.els.backdrop.hidden===false && F.els['who-view'].hidden===false && F.els['who-list'].childNodes.length===2,'a new phone is asked who is using it, with a button per person');
   F.els['who-list'].childNodes[1].h.click();
   assert(F.store['futari-me']==='はな' && F.els.backdrop.hidden===true,'one tap picks the name');
+  // found on Instagram: link kept, name can wait
+  const I=client('?text='+encodeURIComponent('https://www.instagram.com/reel/AbC123/?igsh=xyz'));
+  I.store['futari-pass']=P; I.store['futari-me']='たろう'; I.boot(); await sleep(60);
+  assert(I.els['i-insta'].value==='https://www.instagram.com/reel/AbC123/?igsh=xyz' && I.els['i-url'].value==='' && I.els.backdrop.hidden===false,'a link shared from Instagram lands in the Instagram slot of the add form');
+  I.els['item-form'].h.submit({preventDefault(){}}); await sleep(60);
+  const ig=post('listItems','all').result.find(r=>r.insta);
+  assert(ig && ig.title==='（なまえはあとで）' && ig.insta==='https://www.instagram.com/reel/AbC123/?igsh=xyz' && ig.url==='','it can be saved without a name');
+  const igc=cards(I).find(c=>/なまえはあとで/.test(txt(c)));
+  const links=flat(igc).filter(x=>x.className&&/\blink\b/.test(x.className));
+  assert(links.length===1 && /insta/.test(links[0].className) && links[0].attrs.href===ig.insta,'its card has an Instagram button and no map button yet');
+  igc.h.click({target:{closest(){return null}}}); I.els['d-edit'].h.click();
+  assert(I.els['i-title'].value==='' && I.els['i-insta'].value===ig.insta,'editing shows an empty name box, not the placeholder');
+  I.els['i-title'].value='レモンのカフェ'; I.els['item-form'].h.submit({preventDefault(){}}); await sleep(60);
+  const ig2=post('listItems','all').result.find(r=>r.id===ig.id);
+  assert(ig2.title==='レモンのカフェ' && ig2.insta===ig.insta,'adding the name later keeps the Instagram link');
+  const c2=cards(I).find(c=>/レモンのカフェ/.test(txt(c)));
+  assert(flat(c2).filter(x=>x.className&&/\blink\b/.test(x.className)).length===2,'once named, the card has both a map button and an Instagram button');
+  I.els['i-url']&&0;
+  // an Instagram link pasted into the main box is moved to the right slot
+  I.els['add-btn'].h.click(); I.els['i-url'].value='https://instagram.com/p/ZZZ/'; I.els['i-title'].value='夜パフェ'; I.els['item-form'].h.submit({preventDefault(){}}); await sleep(60);
+  const ig3=post('listItems','all').result.find(r=>r.title==='夜パフェ');
+  assert(ig3.insta==='https://instagram.com/p/ZZZ/' && ig3.url==='','an Instagram link put in the main link box is filed as Instagram');
   // jackpot
   const E=client(); E.store['futari-pass']=P; E.store['futari-me']='たろう';
   E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);

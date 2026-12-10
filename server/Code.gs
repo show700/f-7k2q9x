@@ -50,6 +50,7 @@ function clean_(p, base) {
   if (!base && typeof p.createdAt === 'number' && p.createdAt > 0) d.createdAt = p.createdAt;
   if ('title' in p) d.title = str_(p.title, 80);
   if ('url' in p) d.url = /^https?:\/\//i.test(str_(p.url, 2000)) ? str_(p.url, 2000) : '';
+  if ('insta' in p) d.insta = /^https?:\/\//i.test(str_(p.insta, 2000)) ? str_(p.insta, 2000) : '';
   if ('kind' in p) d.kind = (p.kind === 'place' || p.kind === 'do') ? p.kind : 'food';
   if ('tags' in p && Array.isArray(p.tags)) {
     d.tags = p.tags.filter(function (t) { return typeof t === 'string' && t; }).slice(0, 12).map(function (t) { return t.slice(0, 12); });

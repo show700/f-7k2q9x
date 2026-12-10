@@ -233,6 +233,14 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   I.els['add-btn'].h.click(); I.els['i-url'].value='https://instagram.com/p/ZZZ/'; I.els['i-title'].value='夜パフェ'; I.els['item-form'].h.submit({preventDefault(){}}); await sleep(60);
   const ig3=post('listItems','all').result.find(r=>r.title==='夜パフェ');
   assert(ig3.insta==='https://instagram.com/p/ZZZ/' && ig3.url==='','an Instagram link put in the main link box is filed as Instagram');
+  // open the map from the add form
+  I.els['add-btn'].h.click();
+  assert(I.els['i-maps'].hidden===false && I.els['i-maps-hint'].hidden===false,'the add form offers to open the map');
+  I.els['i-title'].value=''; I.els['i-maps'].h.click();
+  assert(I.els['i-maps'].href==='https://www.google.com/maps','with no name typed it opens the map itself');
+  I.els['i-title'].value='うなぎ 川'; I.els['i-maps'].h.click();
+  assert(/maps\/search\/\?api=1&query=/.test(I.els['i-maps'].href) && decodeURIComponent(I.els['i-maps'].href).endsWith('うなぎ 川'),'with a name typed it opens the map searching for that name');
+  I.els['i-title'].value='';
   // jackpot
   const E=client(); E.store['futari-pass']=P; E.store['futari-me']='たろう';
   E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);

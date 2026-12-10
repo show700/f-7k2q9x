@@ -538,6 +538,7 @@ form.extraTags = [];
 delArmed = false;
 $("i-url").value = it ? it.url : "";
 $("i-insta").value = it ? it.insta : "";
+$("i-maps").hidden = !!(it && it.url); $("i-maps-hint").hidden = !!it;
 $("i-title").value = it && !noName(it) ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
 $("i-yomi").value = it ? it.yomi : "";
@@ -1009,6 +1010,11 @@ if (n && !$("i-title").value.trim()) { $("i-title").value = n; applyGuess(n); }
 $("i-hint").textContent = n ? "" : "なまえを取れませんでした。手で入れてください。";
 }
 $("i-url").addEventListener("change", lookupTitle);
+// Opens the map to look for a place. If a name is already typed, the map starts with that search.
+$("i-maps").addEventListener("click", function () {
+var name = $("i-title").value.trim();
+$("i-maps").href = name ? mapSearch(name) : "https://www.google.com/maps";
+});
 $("i-paste").addEventListener("click", async function () {
 var txt = "";
 try { txt = await navigator.clipboard.readText(); } catch (e) { txt = ""; }

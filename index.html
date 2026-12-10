@@ -117,6 +117,8 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 @keyframes okglow { 0% { border-color: #2F7A5C; box-shadow: 0 0 0 4px rgba(47,122,92,.3); background: #E9F7EF; } 100% { box-shadow: 0 0 0 0 rgba(47,122,92,0); } }
 .d-close { background: transparent; border-style: dashed; color: var(--muted); }
 .d-share a { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.maps-go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: flex-start; text-decoration: none; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-pill); padding: 9px 16px; font-size: 14px; font-weight: 700; min-height: 44px; margin-top: 2px; }
+.maps-go svg { width: 16px; height: 16px; color: var(--stamp); }
 .d-share .line { background: #E7F8EC; border-color: #BFE9CC; color: #1E7B3C; }
 .d-share .insta { background: #FCE7F1; border-color: #F8CFE0; color: #A82E6E; }
 .card .link.insta { font-size: 13px; font-weight: 700; letter-spacing: .02em; background: #FCE7F1; border-color: #F8CFE0; color: #A82E6E; }
@@ -637,6 +639,8 @@ body { font-size: 16px; }
 <button type="button" id="i-paste">貼り付け</button>
 </div>
 <p class="hint" id="i-hint" aria-live="polite"></p>
+<a class="maps-go" id="i-maps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>Googleマップをひらいて探す</a>
+<p class="hint" id="i-maps-hint">見つけたら、マップの「共有」→「いきたいリスト」でここに戻れます（iPhoneは「リンクをコピー」→ 貼り付け）。</p>
 </div>
 <div class="field">
 <label for="i-title">なまえ</label>
@@ -1348,6 +1352,7 @@ form.extraTags = [];
 delArmed = false;
 $("i-url").value = it ? it.url : "";
 $("i-insta").value = it ? it.insta : "";
+$("i-maps").hidden = !!(it && it.url); $("i-maps-hint").hidden = !!it;
 $("i-title").value = it && !noName(it) ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
 $("i-yomi").value = it ? it.yomi : "";
@@ -1819,6 +1824,11 @@ if (n && !$("i-title").value.trim()) { $("i-title").value = n; applyGuess(n); }
 $("i-hint").textContent = n ? "" : "なまえを取れませんでした。手で入れてください。";
 }
 $("i-url").addEventListener("change", lookupTitle);
+// Opens the map to look for a place. If a name is already typed, the map starts with that search.
+$("i-maps").addEventListener("click", function () {
+var name = $("i-title").value.trim();
+$("i-maps").href = name ? mapSearch(name) : "https://www.google.com/maps";
+});
 $("i-paste").addEventListener("click", async function () {
 var txt = "";
 try { txt = await navigator.clipboard.readText(); } catch (e) { txt = ""; }

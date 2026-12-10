@@ -123,6 +123,12 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 .pl.past { background: var(--line); color: var(--muted); }
 .list.grid .pl { flex: none; margin-left: 5px; padding: 1px 6px; }
 .d-plan { margin-top: 14px; }
+.d-plan .hint.ok { color: #2F7A5C; font-weight: 700; font-size: 13.5px; }
+.d-plan .hint.flash { animation: okpop .5s cubic-bezier(.2,1.6,.4,1); }
+.d-plan input.flash { animation: okglow 1.2s ease-out; }
+@keyframes okpop { from { transform: scale(.9); } }
+@keyframes okglow { 0% { border-color: #2F7A5C; box-shadow: 0 0 0 4px rgba(47,122,92,.3); background: #E9F7EF; } 100% { box-shadow: 0 0 0 0 rgba(47,122,92,0); } }
+.d-close { background: transparent; border-style: dashed; color: var(--muted); }
 .d-plan input { flex: 1; min-width: 0; min-height: 48px; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 12px; font-size: 16px; }
 .hm-stats { display: flex; gap: 10px; margin-top: 14px; }
 .hm-stats button { flex: 1; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 10px 12px; }
@@ -737,6 +743,7 @@ body { font-size: 16px; }
 <button type="button" class="secondary grow" id="d-check"></button>
 <button type="button" class="secondary grow" id="d-edit">なおす</button>
 </div>
+<div class="btns"><button type="button" class="secondary grow d-close" data-close>とじる</button></div>
 </div>
 <div id="opt-view" hidden>
 <div class="field">
@@ -1327,7 +1334,17 @@ renderFormTags();
 }));
 });
 }
+// Editing reached from the detail sheet goes back to it afterwards, so "back" always means one step.
+var returnTo = null;
+function backToDetail() {
+var id = returnTo; returnTo = null;
+var it = id && items.find(function (x) { return x.id === id; });
+if (!it) return false;
+openDetail(it);
+return true;
+}
 function openForm(it) {
+returnTo = null;
 form.id = it ? it.id : null;
 form.kind = it ? it.kind : (filter.kind === "all" ? "food" : filter.kind);
 form.tags = it ? it.tags.slice() : [];
@@ -1570,21 +1587,31 @@ w.appendChild(document.createTextNode(both ? "ふたりとも行きたい！" : 
 $("d-plan-row").hidden = it.done || readOnly;
 $("d-plan").value = it.plan;
 $("d-plan-clear").hidden = !it.plan;
-$("d-plan-text").textContent = it.plan ? planLabel(it) : "日にちを決めると、ホームに「あと何日」が出ます。";
+// The line under the date says plainly that it is saved, so there is no wondering whether to press something more.
+var pt = $("d-plan-text");
+pt.className = "hint" + (it.plan ? " ok" : "") + (it.plan && planJust === it.id ? " flash" : "");
+pt.textContent = it.plan ? "✓ " + planDay(it) + " に決まっています（" + (planDays(it) === 0 ? "今日！" : planDays(it) > 0 ? "あと" + planDays(it) + "日" : "すぎました") + "）・このまま閉じてOK" : "日にちを選ぶと、その場で保存されます。";
+$("d-plan").className = it.plan && planJust === it.id ? "flash" : "";
+planJust = null;
 var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
 $("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
 $("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
 }
-function setPlan(v) {
+var planJust = null;
+function setPlan(v, quiet) {
 var it = detailItem();
 if (!it || readOnly || it.done) return;
 v = String(v || "");
 if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
 if (it.plan === v) return;
-patchLocal(it.id, { plan: v });
-enqueue({ fn: "saveItem", arg: { id: it.id, plan: v } });
+var prev = it.plan, id = it.id;
+patchLocal(id, { plan: v });
+enqueue({ fn: "saveItem", arg: { id: id, plan: v } });
+planJust = v ? id : null;
 saveCache(); render(); renderDetail();
-if (v) { buzz(12); toast(planLabel(detailItem())); }
+if (quiet) { toast(prev ? "元の日にちに戻しました" : "日にちを消しました"); return; }
+buzz(12);
+toast(v ? "✓ 行く日を " + planDay(detailItem()) + " に決めました" : "行く日を消しました", function () { if (detailId !== id) detailId = id; setPlan(prev, true); });
 }
 function openDetail(it) {
 detailId = it.id;
@@ -1628,7 +1655,8 @@ if (tab !== "list") setTab("list");
 if (filter.status === "done") filter.status = "todo";
 if (filter.kind !== "all" && filter.kind !== data.kind) filter.kind = "all";
 }
-saveCache(); closeSheet(); render();
+saveCache(); render();
+if (backToDetail()) toast("変更をのこしました"); else closeSheet();
 }
 function saveReview(ev) {
 ev.preventDefault();
@@ -1795,7 +1823,7 @@ try { $("q").focus(); } catch (e) {}
 $("opt-open").addEventListener("click", function () { openSheet("opt", "並び順と表示"); });
 $("d-want").addEventListener("click", function () { var it = detailItem(); if (it) toggleWant(it); });
 $("d-check").addEventListener("click", function () { var it = detailItem(); if (it) onCheck(it); });
-$("d-edit").addEventListener("click", function () { var it = detailItem(); if (it) openForm(it); });
+$("d-edit").addEventListener("click", function () { var it = detailItem(); if (it) { openForm(it); returnTo = it.id; } });
 $("tip-ok").addEventListener("click", function () { tipSeen = true; try { localStorage.setItem("futari-tip", "1"); } catch (e) {} render(); });
 // The top bar steps aside while reading down the list and returns on the way back up.
 var lastY = 0;
@@ -1861,7 +1889,7 @@ var lastBack = 0;
 function guard() { try { history.pushState({ guard: 1 }, ""); } catch (e) {} }
 function onBack() {
 if (!$("jp").hidden) { $("jp").hidden = true; return true; }
-if (!$("backdrop").hidden) { closeSheet(); return true; }
+if (!$("backdrop").hidden) { if (!(!$("item-form").hidden && backToDetail())) closeSheet(); return true; }
 if (tab === "list" && !$("q-wrap").hidden) { $("q").value = ""; $("q-wrap").hidden = true; render(); return true; }
 if (tab === "list" && (newOnly || bothOnly)) { newOnly = false; bothOnly = false; render(); return true; }
 if (tab !== "home") { setTab("home"); return true; }
@@ -1900,7 +1928,8 @@ var n = Number(b.dataset.n);
 setStars(review.rating === n ? 0 : n);
 });
 $("backdrop").addEventListener("click", function (e) {
-if (e.target === $("backdrop") || e.target.closest("[data-close]")) closeSheet();
+if (e.target === $("backdrop")) { closeSheet(); return; }
+if (e.target.closest("[data-close]")) { if (!(e.target.closest("#item-form") && backToDetail())) closeSheet(); }
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
 // ---- gacha: one draw a day per name; the server rolls and keeps the record ----

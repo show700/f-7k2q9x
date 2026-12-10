@@ -774,8 +774,6 @@ $("d-plan").className = it.plan && planJust === it.id ? "flash" : "";
 planJust = null;
 var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
 $("d-line").href = "https://line.me/R/share?text=" + encodeURIComponent(shareText(it));
-var canShare = false; try { canShare = typeof navigator.share === "function"; } catch (e) {}
-$("d-share").hidden = !canShare;
 $("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
 $("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
 }
@@ -1316,11 +1314,6 @@ $("trash-open").addEventListener("click", function () { renderTrash(); openSheet
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
-$("d-share").addEventListener("click", function () {
-var it = detailItem();
-if (!it) return;
-try { navigator.share({ text: shareText(it) }).catch(function () {}); } catch (e) {}
-});
 $("pick-btn2").addEventListener("click", showPick);
 $("g-draw").addEventListener("click", gDraw);
 $("g-exchange").addEventListener("click", gExchange);

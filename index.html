@@ -82,6 +82,103 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 .tally small { font-size: 11px; color: var(--muted); }
 /* ---------- filters ---------- */
 .filters { display: flex; flex-direction: column; gap: 8px; }
+/* ---------- pages and tab bar ---------- */
+.page { animation: pgin .24s ease both; }
+@keyframes pgin { from { transform: translateY(10px); } }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: flex-start; justify-content: center; height: calc(78px + env(safe-area-inset-bottom)); padding: 8px 6px env(safe-area-inset-bottom); background: var(--card); border-top: 1.5px solid var(--line); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 18px rgba(75,53,42,.07); }
+.tabbar > button { position: relative; flex: 1; max-width: 110px; border: 0; background: transparent; color: #C7B3A4; font-size: 11.5px; font-weight: 700; padding: 4px 0 6px; min-height: 56px; }
+.tabbar > button svg { display: block; margin: 0 auto 3px; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.2,1.6,.4,1); }
+.tabbar > button[aria-current="page"] { color: var(--stamp); }
+.tabbar > button[aria-current="page"] svg { fill: var(--apricot-soft); transform: translateY(-2px) scale(1.12); }
+.tabbar .dot { position: absolute; left: 50%; top: 2px; margin-left: 9px; width: 10px; height: 10px; border-radius: 50%; background: #F0506E; border: 2px solid var(--card); }
+.tadd-wrap { flex: 1; max-width: 110px; display: flex; justify-content: center; }
+.tadd { width: 62px; height: 62px; margin-top: -30px; border-radius: 50%; border: 0; background: var(--apricot); color: var(--ink); font-size: 32px; line-height: 1; padding: 0 0 3px; box-shadow: 0 5px 0 #E99555, 0 0 0 6px var(--paper); transition: transform .1s; }
+.tadd:active { transform: translateY(3px); box-shadow: 0 2px 0 #E99555, 0 0 0 6px var(--paper); }
+.hm-head { padding: 22px 2px 4px; }
+.hm-head h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.35; }
+.hm-head p { margin: 2px 0 12px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.hero { position: relative; overflow: hidden; display: block; width: 100%; text-align: left; border: 0; border-radius: 26px; padding: 18px; color: var(--ink); background: linear-gradient(135deg, #FFD08F, #FFAE9A); box-shadow: 0 6px 0 #F2A27C; }
+.hero.drawn { background: var(--card); box-shadow: 0 4px 0 var(--line); border: 1.5px solid var(--line); }
+.hero b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 19px; }
+.hero span { display: block; margin: 4px 0 12px; font-size: 13px; font-weight: 700; opacity: .8; }
+.hero em { display: inline-block; font-style: normal; background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 14px; }
+.hero.drawn em { background: var(--apricot-soft); color: var(--ink); }
+.hero .hb1 { position: absolute; right: -14px; top: -14px; width: 120px; height: 120px; border-radius: 50%; background: #fff; opacity: .35; }
+.hero .hb2 { position: absolute; right: 26px; bottom: 14px; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(#fff 50%, #FF7C9C 50%); border: 3px solid var(--ink); transform: rotate(-18deg); animation: bob 2.4s ease-in-out infinite; }
+.hero.drawn .hb1, .hero.drawn .hb2 { display: none; }
+@keyframes bob { 50% { transform: rotate(-10deg) translateY(-5px); } }
+.hm-stats { display: flex; gap: 10px; margin-top: 14px; }
+.hm-stats button { flex: 1; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 10px 12px; }
+.hm-stats b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.25; }
+.hm-stats small { color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.hm-stats .pk b { color: #E4476B; }
+.hm-h { margin: 22px 2px 10px; font-size: 15px; font-weight: 700; }
+.hm-scroll { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.hm-scroll::-webkit-scrollbar { display: none; }
+.mini { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; flex: none; width: 150px; min-height: 128px; text-align: left; border-radius: 22px; background: var(--card); border: 1.5px solid #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA, 0 4px 0 var(--line); padding: 12px; position: relative; scroll-snap-align: start; color: var(--ink); }
+.mini b { display: block; font-size: 15px; line-height: 1.35; margin-top: 4px; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mini .hh { position: absolute; right: 10px; bottom: 10px; background: #FFDFE7; color: #E4476B; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; padding: 2px 9px; }
+.hm-none { color: var(--muted); font-size: 13px; margin: 0 2px; }
+.nrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 12px; margin-bottom: 8px; color: var(--ink); }
+.nrow .av { width: 36px; height: 36px; border-radius: 50%; background: #FFD9E2; color: #E4476B; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
+.nrow p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nrow p small { display: block; color: var(--muted); font-size: 11.5px; }
+.hm-pick { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 16px; border: 0; background: var(--ink); color: #fff; border-radius: 22px; padding: 15px 16px; font-family: var(--font-display); font-size: 15px; box-shadow: 0 5px 0 #2A1B14; }
+.hm-pick small { opacity: .7; font-size: 12px; font-family: var(--font-body); font-weight: 700; }
+.hm-pick:active { transform: translateY(3px); box-shadow: 0 2px 0 #2A1B14; }
+.mem-big { display: flex; align-items: flex-end; gap: 10px; margin: 2px 2px 4px; }
+.mem-big b { font-family: var(--font-display); font-weight: 400; font-size: 54px; line-height: 1; color: var(--stamp); }
+.mem-big span { font-weight: 700; font-size: 15px; padding-bottom: 7px; }
+.mem-big small { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 700; padding-bottom: 8px; }
+.mem-bars { display: flex; align-items: flex-end; gap: 6px; height: 56px; margin: 12px 2px 4px; }
+.mem-bars i { flex: 1; min-height: 4px; background: var(--apricot-soft); border-radius: 6px 6px 2px 2px; }
+.mem-bars i.on { background: var(--apricot); }
+.mem-mo { display: flex; gap: 6px; font-size: 10px; color: var(--muted); font-weight: 700; margin: 0 2px; }
+.mem-mo span { flex: 1; text-align: center; }
+.mem-h { font-size: 13px; font-weight: 700; color: var(--muted); margin: 16px 2px 8px; }
+.tl { position: relative; padding-left: 22px; }
+.tl::before { content: ""; position: absolute; left: 6px; top: 8px; bottom: 10px; width: 2.5px; background: var(--line); border-radius: 2px; }
+.ev { position: relative; display: block; width: 100%; text-align: left; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 12px; margin-bottom: 9px; }
+.ev::before { content: ""; position: absolute; left: -21.5px; top: 16px; width: 12px; height: 12px; border-radius: 50%; background: var(--mint); border: 2.5px solid #7DBF9E; }
+.ev small { color: var(--muted); font-size: 11.5px; font-weight: 700; }
+.ev b { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.ev p { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+#pg-gacha #gacha-view { display: flex; flex-direction: column; gap: 12px; }
+#pg-gacha #gacha-view[hidden] { display: none; }
+#pg-gacha .capsule-wrap { padding: 26px 0 18px; background: radial-gradient(circle at 50% 55%, #FFE1C2 0, transparent 62%); }
+#pg-gacha .capsule { width: 124px; height: 124px; }
+/* ---------- motion ---------- */
+.card.enter { animation: cardin .32s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes cardin { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.want-tile.pop svg, .d-want.pop svg { animation: hpop .45s cubic-bezier(.2,1.8,.4,1); }
+@keyframes hpop { 0% { transform: scale(.4); } 60% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.skel { height: 96px; border-radius: var(--r-card); border: 1.5px solid var(--line); background: linear-gradient(100deg, var(--card) 30%, #FFF1E2 50%, var(--card) 70%); background-size: 220% 100%; animation: shim 1.2s linear infinite; }
+@keyframes shim { from { background-position: 120% 0; } to { background-position: -100% 0; } }
+.confetti { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; overflow: hidden; }
+/* ---------- jackpot ---------- */
+.capsule.shake.hot { animation: gshake .16s linear infinite; background: linear-gradient(#FFD23F 0 50%, #FFF6CF 50% 100%); box-shadow: 0 0 0 6px rgba(255,210,63,.35), 0 0 34px 10px rgba(255,190,40,.7); }
+.jp { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 50; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, #6B3A1E 0, #2B1B14 70%); animation: jpflash .5s ease-out; }
+.jp[hidden] { display: none; }
+@keyframes jpflash { 0% { filter: brightness(6); } 100% { filter: brightness(1); } }
+.jp-rays { position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(rgba(255,214,90,.34) 0 9deg, transparent 9deg 18deg); animation: jpspin 16s linear infinite; }
+@keyframes jpspin { to { transform: rotate(360deg); } }
+.jp-in { position: relative; width: min(86%, 340px); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.jp-t { margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1.2; color: #FFE27A; text-shadow: 0 3px 0 #B8651E, 0 0 26px rgba(255,200,60,.9); animation: jpstamp .6s cubic-bezier(.2,1.7,.4,1) both; }
+@keyframes jpstamp { 0% { transform: scale(3.2) rotate(-12deg); } 60% { transform: scale(.9) rotate(3deg); } 100% { transform: scale(1) rotate(-3deg); } }
+.jp-ticket { position: relative; overflow: hidden; width: 100%; padding: 20px 16px 18px; border-radius: 22px; color: #5A3410; background: linear-gradient(135deg, #FFF1B8, #FFD23F 45%, #FFB02E); border: 3px dashed rgba(90,52,16,.45); box-shadow: 0 10px 0 #A85E14, 0 0 40px rgba(255,200,60,.65); animation: jprise .7s cubic-bezier(.2,1.4,.4,1) .25s both, jpwob 2.6s ease-in-out 1s infinite; }
+.jp-ticket small { display: block; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+.jp-ticket b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.3; margin: 2px 0; }
+.jp-ticket span { display: inline-block; background: #5A3410; color: #FFE27A; border-radius: var(--r-pill); padding: 4px 16px; font-weight: 700; font-size: 14px; }
+.jp-ticket i { position: absolute; top: -20%; left: -60%; width: 40%; height: 140%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: rotate(18deg); animation: jpshine 2.2s ease-in-out 1s infinite; }
+@keyframes jprise { from { transform: translateY(120px) scale(.5) rotate(-14deg); } to { transform: rotate(-3deg); } }
+@keyframes jpwob { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(2deg) translateY(-6px); } }
+@keyframes jpshine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+.jp-s { margin: 6px 0 0; color: #FFE9B5; font-size: 14px; font-weight: 700; min-height: 1.6em; }
+.jp .primary { flex: none; width: 100%; min-height: 52px; font-size: 17px; background: #FFD23F; box-shadow: 0 5px 0 #B8651E; color: #5A3410; }
+@media (prefers-reduced-motion: reduce) { .jp, .jp-rays, .jp-t, .jp-ticket, .jp-ticket i, .capsule.shake.hot { animation: none; } .jp-ticket { transform: rotate(-3deg); } }
+.confetti i { position: absolute; top: 46%; left: 50%; width: 9px; height: 13px; border-radius: 3px; animation: conf 1.1s cubic-bezier(.1,.7,.3,1) both; }
+@keyframes conf { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page, .card.enter, .want-tile.pop svg, .d-want.pop svg, .hero .hb2, .skel { animation: none; } .confetti { display: none; } }
 .top {
 position: sticky; top: 0; z-index: 5; margin: 0 -16px 4px; padding: 0 16px 8px;
 background: linear-gradient(var(--paper) 90%, transparent);
@@ -291,7 +388,7 @@ textarea { resize: vertical; min-height: 70px; }
 .err { color: var(--danger); font-size: 13px; font-weight: 700; margin: 0; }
 .err:empty { display: none; }
 .toast {
-position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 20;
+position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 20;
 background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 9px 18px; font-size: 13px; font-weight: 700;
 max-width: calc(100% - 32px); text-align: center;
 }
@@ -430,13 +527,51 @@ body { font-size: 16px; }
 </head>
 <body>
 <div class="app">
+<section class="page" id="pg-home" hidden>
+<div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p></div>
+<button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><em id="hm-hero-b"></em></button>
+<div class="hm-stats" id="hm-stats"></div>
+<h2 class="hm-h">ふたりとも行きたい</h2>
+<div class="hm-scroll" id="hm-both"></div>
+<h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
+<div id="hm-news"></div>
+<button type="button" class="hm-pick" id="pick-btn">どこ行く？<small>ランダムで1つ選ぶ ›</small></button>
+</section>
+<section class="page" id="pg-mem" hidden>
+<div class="hm-head"><h1>思い出</h1><p>ふたりで行ったところ・やったこと</p></div>
+<div id="mem-body"></div>
+</section>
+<section class="page" id="pg-gacha" hidden>
+<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p></div>
+<p class="empty" id="g-empty" hidden></p>
+<div id="gacha-view" hidden>
+<div class="capsule-wrap"><div class="capsule" id="g-cap"></div></div>
+<p class="g-result" id="g-result" aria-live="polite"></p>
+<button type="button" class="primary" id="g-draw">ガチャを引く</button>
+<div class="g-box">
+<div class="lbl" id="g-stamp-label"></div>
+<div class="dots" id="g-dots"></div>
+<button type="button" class="secondary" id="g-exchange">10個で「ちいさなおねがい券」と交換</button>
+</div>
+<div class="g-box">
+<div class="lbl">もっている券</div>
+<div id="g-tickets"></div>
+</div>
+<div class="g-box">
+<div class="lbl" id="g-other-label"></div>
+<div id="g-other"></div>
+</div>
+<button type="button" class="text-btn" id="g-switch">名前を選びなおす</button>
+</div>
+</section>
+<section class="page" id="pg-list" hidden>
 <div class="top" id="top">
 <header class="head2">
-<h1>ふたりの<span>いきたい</span>リスト</h1>
+<h1><span>いきたい</span>リスト</h1>
 <div class="hbtns">
 <button type="button" class="hbtn" id="q-open" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
 <button type="button" class="hbtn" id="opt-open" aria-label="並び順と表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
-<button type="button" class="hbtn gacha" id="g-bar" aria-label="ガチャ" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13M12 7c-1.5-4-6-3.5-5-1 .6 1.300 3 1 5 1zM12 7c1.500-4 6-3.500 5-1-.6 1.300-3 1-5 1z"/></svg><i class="dot"></i></button>
+<button type="button" class="hbtn" id="pick-btn2" aria-label="どこ行く？（ランダムで選ぶ）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></button>
 </div>
 </header>
 <div class="filters">
@@ -468,8 +603,15 @@ body { font-size: 16px; }
 <button type="button" class="news" id="news" hidden><b id="news-text"></b><small id="news-act"></small></button>
 <div class="tip" id="tip" hidden><span>カードを<b>右へスワイプ</b>で「行った！」、<b>左へスワイプ</b>で消せます。タップすると中身を見られます。</span><button type="button" id="tip-ok">OK</button></div>
 <main class="list" id="list" aria-live="polite"></main>
+</section>
 </div>
-<div class="fab-wrap"><div class="fab-row"><button type="button" class="fab pick" id="pick-btn">どこ行く？</button><button type="button" class="fab" id="add-btn">＋ 追加</button></div></div>
+<nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
+<button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
+<button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
+<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加">＋</button></span>
+<button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
+<button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
+</nav>
 <div class="backdrop" id="backdrop" hidden>
 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 <div class="grip"></div>
@@ -615,25 +757,15 @@ body { font-size: 16px; }
 </div>
 <p class="err" id="who-err" role="alert"></p>
 </div>
-<div id="gacha-view" hidden>
-<div class="capsule-wrap"><div class="capsule" id="g-cap"></div></div>
-<p class="g-result" id="g-result" aria-live="polite"></p>
-<button type="button" class="primary" id="g-draw">ガチャを引く</button>
-<div class="g-box">
-<div class="lbl" id="g-stamp-label"></div>
-<div class="dots" id="g-dots"></div>
-<button type="button" class="secondary" id="g-exchange">10個で「ちいさなおねがい券」と交換</button>
 </div>
-<div class="g-box">
-<div class="lbl">もっている券</div>
-<div id="g-tickets"></div>
 </div>
-<div class="g-box">
-<div class="lbl" id="g-other-label"></div>
-<div id="g-other"></div>
-</div>
-<button type="button" class="text-btn" id="g-switch">名前を選びなおす</button>
-</div>
+<div class="jp" id="jp" hidden role="dialog" aria-modal="true" aria-label="大当たり">
+<div class="jp-rays" aria-hidden="true"></div>
+<div class="jp-in">
+<p class="jp-t">大当たり！</p>
+<div class="jp-ticket"><i></i><small>10% の大当たり</small><b>おねがい券</b><span>1枚ゲット！</span></div>
+<p class="jp-s" id="jp-s"></p>
+<button type="button" class="primary" id="jp-ok">やった！</button>
 </div>
 </div>
 <div class="lock" id="lock" hidden>
@@ -949,6 +1081,7 @@ if (filter.kind !== "all" && it.kind !== filter.kind) return false;
 if (filter.status === "todo" && it.done) return false;
 if (filter.status === "done" && !it.done) return false;
 if (filter.tag && it.tags.indexOf(filter.tag) < 0) return false;
+if (bothOnly && !(bothWant(it) && !it.done)) return false;
 return true;
 }).sort(function (a, b) {
 var wa = !a.done && bothWant(a), wb = !b.done && bothWant(b);
@@ -975,7 +1108,9 @@ return s;
 }
 function cardNode(it, sample) {
 var both = !sample && !it.done && bothWant(it);
-var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (both ? " both" : "") + (it.id && it.id === justDone ? " just-done" : "") });
+var fresh = !sample && it.id && !shown[it.id];
+if (!sample && it.id) shown[it.id] = 1;
+var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (both ? " both" : "") + (fresh && shownReady ? " enter" : "") + (it.id && it.id === justDone ? " just-done" : "") });
 if (sample) card.appendChild(el("div", { class: "sample-label", text: "サンプル（追加すると消えます）" }));
 var check = el("button", {
 type: "button", class: "check",
@@ -1022,7 +1157,7 @@ actions.appendChild(a);
 if (!sample && !it.done && (!readOnly || it.want.length)) {
 var mine = it.want.indexOf(myName()) >= 0;
 var wt = el("button", {
-type: "button", class: "want-tile" + (both ? " both" : it.want.length ? " some" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
+type: "button", class: "want-tile" + (both ? " both" : it.want.length ? " some" : "") + (it.id === popId ? " pop" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
 "aria-label": (mine ? "行きたい！をはずす" : "行きたい！をつける") + (it.want.length ? "（" + it.want.join("・") + "）" : ""),
 on: { click: function () { toggleWant(it); } }
 }, [svg(ICON_HEART)]);
@@ -1057,6 +1192,12 @@ tags.sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0); });
 if (filter.tag && tags.indexOf(filter.tag) < 0) filter.tag = null;
 var tagRow = $("f-tags");
 tagRow.textContent = "";
+var nBoth = items.filter(function (it) { return !it.done && bothWant(it); }).length;
+if (!nBoth) bothOnly = false;
+if (nBoth) tagRow.appendChild(el("button", {
+type: "button", class: "chip", text: "♥ ふたりとも " + nBoth, "aria-pressed": bothOnly ? "true" : "false",
+on: { click: function () { bothOnly = !bothOnly; render(); } }
+}));
 tags.forEach(function (t) {
 tagRow.appendChild(el("button", {
 type: "button", class: "chip" + (counts[t] ? "" : " zero"), text: counts[t] ? t + " " + counts[t] : t, "aria-pressed": filter.tag === t ? "true" : "false",
@@ -1082,7 +1223,8 @@ $("news-act").textContent = newOnly ? "もどす" : "見る";
 var list = $("list");
 list.className = view === "grid" ? "list grid" : "list";
 list.textContent = "";
-if (!loaded) { list.appendChild(el("p", { class: "empty", text: "リストを読み込んでいます…" })); return; }
+if (!loaded) { for (var sk = 0; sk < 3; sk++) list.appendChild(el("div", { class: "skel" })); renderPages(); return; }
+renderPages();
 if (!items.length) {
 SAMPLES.forEach(function (s) {
 if (filter.kind !== "all" && s.kind !== filter.kind) return;
@@ -1105,7 +1247,7 @@ list.appendChild(e1);
 return;
 }
 vis.forEach(function (it) { list.appendChild(cardNode(it, false)); });
-justDone = null;
+justDone = null; popId = null; shownReady = true;
 }
 // ---- sheet ----
 function openSheet(which, title) {
@@ -1113,7 +1255,6 @@ $("item-form").hidden = which !== "item";
 $("review-form").hidden = which !== "review";
 $("pick-view").hidden = which !== "pick";
 $("who-view").hidden = which !== "who";
-$("gacha-view").hidden = which !== "gacha";
 $("detail-view").hidden = which !== "detail";
 $("opt-view").hidden = which !== "opt";
 $("sheet-title").textContent = title;
@@ -1210,9 +1351,131 @@ var next = cur.want.filter(function (n) { return n !== me; });
 if (on) next.push(me);
 patchLocal(it.id, { want: next });
 enqueue({ fn: "saveItem", arg: { id: it.id, wantSet: { name: me, on: on } } });
+if (on) { popId = it.id; buzz(12); }
 saveCache(); render();
-if (detailOpen()) renderDetail();
-if (on && next.length >= 2) toast("ふたりとも行きたい！");
+if (detailOpen()) { renderDetail(); if (on) { $("d-want").className += " pop"; } }
+if (on && next.length >= 2) { toast("ふたりとも行きたい！"); confetti(); buzz([10, 40, 18]); }
+}
+// ---- small pleasures: a tap you can feel, a burst when something good happens ----
+var popId = null, shown = {}, shownReady = false, bothOnly = false;
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function confetti() {
+if (!document.body) return;
+var box = el("div", { class: "confetti", "aria-hidden": "true" }), colors = ["#FF7C9C", "#FFB57A", "#FFD76A", "#9ED3B7", "#BFA8E8"];
+for (var i = 0; i < 26; i++) {
+var p = el("i"), ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 170;
+p.style.background = colors[i % colors.length];
+p.style.setProperty("--x", Math.round(Math.cos(ang) * dist) + "px");
+p.style.setProperty("--y", Math.round(Math.sin(ang) * dist - 60) + "px");
+p.style.setProperty("--r", Math.round(Math.random() * 720 - 360) + "deg");
+p.style.animationDelay = Math.round(Math.random() * 90) + "ms";
+box.appendChild(p);
+}
+document.body.appendChild(box);
+setTimeout(function () { try { box.remove(); } catch (e) {} }, 1500);
+}
+// ---- tabs: home / list / memories / gacha ----
+var tab = "home";
+var TABS = ["home", "list", "mem", "gacha"];
+function setTab(t) {
+if (TABS.indexOf(t) < 0) t = "home";
+tab = t;
+TABS.forEach(function (x) {
+$("pg-" + x).hidden = x !== t;
+if (x === t) $("t-" + x).setAttribute("aria-current", "page"); else $("t-" + x).removeAttribute("aria-current");
+});
+try { window.scrollTo(0, 0); } catch (e) {}
+if (t === "gacha") gachaPage();
+renderPages();
+}
+function goList(status, both) { filter.kind = "all"; filter.tag = null; filter.status = status; bothOnly = !!both; newOnly = false; $("q").value = ""; $("q-wrap").hidden = true; remember(); setTab("list"); render(); }
+function renderPages() {
+if (tab === "home") renderHome();
+if (tab === "mem") renderMem();
+}
+function kindNode(it) { var k = el("div", { class: "kind " + it.kind }, [el("i")]); k.appendChild(document.createTextNode(KIND_LABEL[it.kind])); return k; }
+function renderHome() {
+var me = myName(), d = new Date();
+$("hm-hi").textContent = me ? "こんにちは、" + me + "さん" : "こんにちは";
+var todo = items.filter(function (i) { return !i.done; }), done = items.filter(function (i) { return i.done; });
+var both = todo.filter(bothWant);
+var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
+$("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (fresh.length ? "・あたらしいことが" + fresh.length + "件" : "");
+var hero = $("hm-hero"), p = G && gMe() ? G.players[gMe()] : null;
+hero.hidden = !G || locked;
+if (!hero.hidden) {
+var can = !p || !p.drawnToday;
+hero.className = "hero" + (can ? "" : " drawn");
+$("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gLabel(p.drawnToday) + "」でした";
+$("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
+$("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
+}
+var st = $("hm-stats"); st.textContent = "";
+[["これから", todo.length, "", function () { goList("todo"); }], ["いった", done.length, "", function () { goList("done"); }], ["ふたりとも♥", both.length, "pk", function () { goList("todo", both.length > 0); }]].forEach(function (s) {
+st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
+});
+var hb = $("hm-both"); hb.textContent = "";
+if (!both.length) hb.appendChild(el("p", { class: "hm-none", text: "ふたりともハートを押したものが、ここに並びます。" }));
+both.slice(0, 12).forEach(function (it) {
+var m = el("button", { type: "button", class: "mini", on: { click: function () { openDetail(it); } } }, [kindNode(it), el("b", { text: it.title })]);
+if (it.tags.length) m.appendChild(el("div", { class: "ctags" }, [el("span", { text: it.tags[0] })]));
+m.appendChild(el("span", { class: "hh", text: "♥♥" }));
+hb.appendChild(m);
+});
+var hn = $("hm-news"); hn.textContent = "";
+$("hm-news-h").hidden = !fresh.length;
+fresh.slice(0, 6).forEach(function (it) {
+var nw = newsOf(it)[0];
+var who = nw === "add" ? it.by : nw === "done" ? it.doneBy : it.reviewBy;
+var what = nw === "add" ? " を追加" : nw === "done" ? (it.kind === "do" ? " をやった" : " に行った") : " に感想";
+var when = nw === "add" ? it.createdAt : nw === "done" ? it.doneAt : it.reviewAt;
+var pp = el("p", { text: it.title + what + (nw !== "add" && it.rating ? " " + "★★★★★".slice(0, it.rating) : "") });
+pp.appendChild(el("small", { text: [who, when ? md(when) : ""].filter(Boolean).join("・") }));
+hn.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av", text: (who || "？").slice(0, 1) }), pp]));
+});
+}
+function renderMem() {
+var box = $("mem-body"); box.textContent = "";
+var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: it.doneAt || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
+if (!loaded) { box.appendChild(el("div", { class: "skel" })); return; }
+if (!done.length) {
+var e0 = el("p", { class: "empty" }, [el("b", { text: "まだ思い出がありません" })]);
+e0.appendChild(document.createTextNode("リストのカードを「行った！」にすると、ここに並びます。"));
+box.appendChild(e0); return;
+}
+var year = new Date().getFullYear(), months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], nYear = 0;
+done.forEach(function (x) { var dd = new Date(x.at); if (x.at && dd.getFullYear() === year) { months[dd.getMonth()]++; nYear++; } });
+var rated = done.filter(function (x) { return x.it.rating; });
+var avg = rated.length ? Math.round(rated.reduce(function (a, x) { return a + x.it.rating; }, 0) / rated.length * 10) / 10 : 0;
+var big = el("div", { class: "mem-big" }, [el("b", { text: String(nYear) }), el("span", { text: "か所・" + year + "年" })]);
+if (avg) big.appendChild(el("small", { text: "平均 ★" + avg }));
+box.appendChild(big);
+var mx = Math.max.apply(null, months) || 1, bars = el("div", { class: "mem-bars", "aria-hidden": "true" }), mo = el("div", { class: "mem-mo", "aria-hidden": "true" });
+months.forEach(function (n, i) {
+var b = el("i", { class: i === new Date().getMonth() ? "on" : "" }); b.style.height = Math.max(7, Math.round(n / mx * 100)) + "%";
+bars.appendChild(b); mo.appendChild(el("span", { text: String(i + 1) }));
+});
+box.appendChild(bars); box.appendChild(mo);
+var cur = "", tl = null;
+done.forEach(function (x) {
+var it = x.it, dd = new Date(x.at), key = x.at ? dd.getFullYear() + "年" + (dd.getMonth() + 1) + "月" : "日付なし";
+if (key !== cur) { cur = key; box.appendChild(el("div", { class: "mem-h", text: key })); tl = el("div", { class: "tl" }); box.appendChild(tl); }
+var ev = el("button", { type: "button", class: "ev", on: { click: function () { openDetail(it); } } }, [
+el("small", { text: [x.at ? md(x.at) : "", KIND_LABEL[it.kind]].concat(it.tags.slice(0, 2)).filter(Boolean).join("・") }), el("b", { text: it.title })]);
+if (it.rating) ev.appendChild(starsNode(it.rating));
+if (it.comment) ev.appendChild(el("p", { text: it.comment }));
+tl.appendChild(ev);
+});
+}
+function gachaPage() {
+var ok = !!(G && gMe());
+$("gacha-view").hidden = !ok;
+$("g-empty").hidden = ok;
+$("g-empty").textContent = !G ? "ガチャを読み込み中です…" : "名前を選ぶと引けます。";
+$("g-who").textContent = ok ? "1日1回・" + gMe() + "さん" : "1日1回ひけます";
+if (!ok) { if (G && !locked) openWho(); else gLoad(); return; }
+if (!gBusy) { $("g-cap").className = "capsule"; gRender(""); }
+api("gachaState").then(function (s) { G = s; gBar(); if (!gBusy && tab === "gacha" && gMe()) gRender(""); }).catch(function () {});
 }
 // ---- detail sheet: look first, edit only on purpose ----
 var detailId = null;
@@ -1250,6 +1513,7 @@ openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行った
 }
 function setDone(it) {
 justDone = it.id;
+buzz(15);
 var p = { done: true, doneAt: Date.now(), doneBy: myName() };
 patchLocal(it.id, p);
 if (filter.status === "todo") filter.status = "all";
@@ -1271,13 +1535,16 @@ if (rawUrl && !url) { $("i-err").textContent = "URLの形が正しくないよ�
 if (!title && url) title = nameFromUrl(url);
 if (!title) { $("i-err").textContent = "なまえを入れてください。"; return; }
 var data = { title: title, url: url, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
-try { if (data.by) localStorage.setItem("futari-me", data.by); } catch (e) {}
+// Only a new card says who I am; fixing the other person's card must not turn me into them.
+try { if (data.by && !form.id && !myName()) localStorage.setItem("futari-me", data.by); } catch (e) {}
 if (form.id) {
 var id = form.id;
 patchLocal(id, data);
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, data) });
 } else {
 createLocal(data);
+bothOnly = false; $("q").value = ""; $("q-wrap").hidden = true;
+if (tab !== "list") setTab("list");
 if (filter.status === "done") filter.status = "todo";
 if (filter.kind !== "all" && filter.kind !== data.kind) filter.kind = "all";
 }
@@ -1541,13 +1808,10 @@ try { G = await api("gachaState"); } catch (e) { if (authFail(e)) return; }
 gBar();
 }
 function gBar() {
-var b = $("g-bar");
-if (!G || locked) { b.hidden = true; return; }
-var me = gMe(), p = me ? G.players[me] : null;
-var can = !p || !p.drawnToday;
-b.hidden = false;
-b.className = "hbtn gacha" + (can ? " can" : "");
-b.setAttribute("aria-label", can ? "今日のガチャを引く" : "ガチャ（スタンプ " + p.stamps + "個・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚）");
+var me = G ? gMe() : "", p = me ? G.players[me] : null;
+$("g-dot").hidden = !G || locked || !!(p && p.drawnToday);
+if (tab === "home") renderHome();
+if (tab === "gacha" && !gBusy) { var ok = !!(G && me); $("gacha-view").hidden = !ok; $("g-empty").hidden = ok; }
 }
 function setMe(n) { try { localStorage.setItem("futari-me", n); } catch (e) {} gBar(); }
 function openWho() {
@@ -1622,14 +1886,7 @@ var q = G.players[other];
 ob.appendChild(el("p", { class: "hint", text: (q.drawnToday ? "今日は「" + gLabel(q.drawnToday) + "」を引きました" : "今日はまだ引いていません") + "／スタンプ " + q.stamps + "個" }));
 q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt || a.at); }).slice(0, 6).forEach(function (t) { ob.appendChild(ticketNode(t, false)); });
 }
-function openGacha() {
-if (!G) { toast("ガチャを読み込み中です。少し待ってください"); gLoad(); return; }
-if (!gMe()) { openWho(); return; }
-$("g-cap").className = "capsule";
-gRender("");
-openSheet("gacha", gMe() + " のガチャ");
-api("gachaState").then(function (s) { G = s; gBar(); if (!gBusy && !$("gacha-view").hidden && gMe()) gRender(""); }).catch(function () {});
-}
+function openGacha() { closeSheet(); setTab("gacha"); }
 async function gDraw() {
 if (gBusy) return;
 gBusy = true;
@@ -1639,6 +1896,9 @@ $("g-draw").disabled = true;
 $("g-result").textContent = "ガラガラ…";
 var t0 = Date.now(), res = null;
 try { res = await api("drawGacha", gMe()); } catch (e) { gErr(e); }
+// A jackpot announces itself before it opens: the capsule turns gold and rattles for a moment longer.
+var bigWin = !!(res && res.result === "big" && !res.already);
+if (bigWin) { cap.className = "capsule shake hot"; $("g-result").textContent = "……！？"; buzz([40, 70, 40, 70, 40, 70, 120]); }
 setTimeout(function () {
 gBusy = false;
 $("g-draw").disabled = false;
@@ -1647,7 +1907,15 @@ G = res.state;
 cap.className = "capsule open" + (res.result === "big" ? " big" : "");
 gBar();
 gRender(res.already ? "" : res.result === "big" ? "大当たり！「おねがい券」をゲット！" : gLabel(res.result) + " ゲット！");
-}, Math.max(0, 1300 - (Date.now() - t0)));
+if (bigWin) jackpot();
+else if (!res.already) { buzz(18); if (res.result === "s3") confetti(); }
+}, bigWin ? 2300 : Math.max(0, 1300 - (Date.now() - t0)));
+}
+function jackpot() {
+$("jp-s").textContent = gMe() ? gMe() + "さん、おめでとう！" : "おめでとう！";
+$("jp").hidden = false;
+buzz([60, 80, 60, 80, 200]);
+confetti(); setTimeout(confetti, 450); setTimeout(confetti, 1000); setTimeout(confetti, 1700);
 }
 async function gExchange() {
 if (gBusy) return;
@@ -1657,7 +1925,10 @@ gBusy = false;
 gBar();
 if (G && gMe()) gRender("");
 }
-$("g-bar").addEventListener("click", openGacha);
+Array.prototype.forEach.call(TABS, function (t) { $("t-" + t).addEventListener("click", function () { setTab(t); }); });
+$("hm-hero").addEventListener("click", function () { setTab("gacha"); });
+$("jp-ok").addEventListener("click", function () { $("jp").hidden = true; });
+$("pick-btn2").addEventListener("click", showPick);
 $("g-draw").addEventListener("click", gDraw);
 $("g-exchange").addEventListener("click", gExchange);
 $("who-add").addEventListener("click", whoAdd);
@@ -1686,6 +1957,7 @@ try {
 var cached = pass ? JSON.parse(localStorage.getItem("futari-cache") || "null") : null;
 if (Array.isArray(cached)) { items = cached.filter(function (r) { return r && r.id; }).map(function (r) { return normalize(r.id, r); }); loaded = true; }
 } catch (e) {}
+setTab("home");
 render();
 function sync() { if (locked) return; if (outbox.length) pump(); else refresh(); }
 $("lock-form").addEventListener("submit", tryUnlock);

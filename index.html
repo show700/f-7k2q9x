@@ -1596,9 +1596,10 @@ if (quiet) { toast(prev ? "元の日にちに戻しました" : "日にちを消
 buzz(12);
 toast(v ? "✓ 行く日を " + planDay(detailItem()) + " に決めました" : "行く日を消しました", function () { if (detailId !== id) detailId = id; setPlan(prev, true); });
 }
-// What gets sent to the other person: an invitation, the name, the planned day if any, and a link that opens a map.
+// What gets sent to the other person: just the name, the planned day if any, and a link that opens a map.
+// No greeting line: the sender writes their own words in LINE.
 function shareText(it) {
-var lines = [it.done ? (it.kind === "do" ? "これやったね！" : "ここ行ったね！") : (it.kind === "do" ? "これやらない？" : "ここ行かない？"), it.title];
+var lines = [it.title];
 if (!it.done && it.plan) lines.push(planDay(it) + " に行く予定");
 lines.push(findUrl(it));
 return lines.join("\n");

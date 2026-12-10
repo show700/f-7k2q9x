@@ -1052,7 +1052,8 @@ var m = String((e && e.message) || e);
 if (!/bad pass|locked/.test(m)) return false;
 if (/bad pass/.test(m)) {
 pass = "";
-try { localStorage.removeItem("futari-pass"); localStorage.removeItem("futari-cache"); } catch (err) {}
+try { localStorage.removeItem("futari-pass"); localStorage.removeItem("futari-cache"); localStorage.removeItem("futari-gacha"); } catch (err) {}
+G = null;
 items = []; loaded = false; render();
 }
 showLock(/locked/.test(m) ? "まちがいが続いたため、しばらく開けません。10分ほど待ってください。" : "パスワードを入れてください。");
@@ -1886,7 +1887,19 @@ if (!gas || locked) return;
 try { G = await api("gachaState"); } catch (e) { if (authFail(e)) return; }
 gBar();
 }
+// The last known gacha state is kept on the phone so the home card appears at once; the server still decides every draw.
+function gDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function gRecall() {
+try {
+var c = JSON.parse(localStorage.getItem("futari-gacha") || "null");
+if (!c || !Array.isArray(c.members) || !c.players || typeof c.players !== "object") return;
+for (var i = 0; i < c.members.length; i++) { var q = c.players[c.members[i]]; if (!q || !Array.isArray(q.tickets)) return; }
+if (c.today !== gDay()) { c.today = gDay(); c.members.forEach(function (m) { c.players[m].drawnToday = false; }); }
+G = c;
+} catch (e) {}
+}
 function gBar() {
+if (G) { try { localStorage.setItem("futari-gacha", JSON.stringify(G)); } catch (e) {} }
 var me = G ? gMe() : "", p = me ? G.players[me] : null;
 $("g-dot").hidden = !G || locked || !!(p && p.drawnToday);
 if (tab === "home") renderHome();
@@ -2039,7 +2052,9 @@ try {
 var cached = pass ? JSON.parse(localStorage.getItem("futari-cache") || "null") : null;
 if (Array.isArray(cached)) { items = cached.filter(function (r) { return r && r.id; }).map(function (r) { return normalize(r.id, r); }); loaded = true; }
 } catch (e) {}
+if (pass) gRecall();
 setTab("home");
+if (G) gBar();
 render();
 function sync() { if (locked) return; if (outbox.length) pump(); else refresh(); }
 $("lock-form").addEventListener("submit", tryUnlock);

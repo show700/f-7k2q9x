@@ -81,12 +81,44 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 .tally b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .tally small { font-size: 11px; color: var(--muted); }
 /* ---------- filters ---------- */
-.filters {
-position: sticky; top: 0; z-index: 5;
-margin: 0 -16px; padding: 10px 16px 10px;
-background: linear-gradient(var(--paper) 82%, transparent);
-display: flex; flex-direction: column; gap: 8px;
+.filters { display: flex; flex-direction: column; gap: 8px; }
+.top {
+position: sticky; top: 0; z-index: 5; margin: 0 -16px 4px; padding: 0 16px 8px;
+background: linear-gradient(var(--paper) 90%, transparent);
+transition: transform .25s ease;
 }
+.top.away { transform: translateY(-105%); }
+.head2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 2px 8px; }
+.head2 h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1.3; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.head2 h1 span { color: var(--stamp); }
+.hbtns { display: flex; gap: 6px; flex: none; }
+.hbtn { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.hbtn svg { width: 20px; height: 20px; }
+.hbtn .dot { display: none; position: absolute; right: 1px; top: 1px; width: 11px; height: 11px; border-radius: 50%; background: #F0506E; border: 2px solid var(--paper); }
+.hbtn.can { background: linear-gradient(135deg, #FFD9A8, #FFC2B0); border-color: #FFC9A0; }
+.hbtn.can .dot { display: block; }
+.row2 { display: flex; gap: 8px; align-items: center; }
+.row2 .tags-scroll { flex: 1; min-width: 0; margin: 0 -16px 0 0; padding: 2px 16px 2px 0; }
+.stat { display: flex; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
+.stat button { border: 1.5px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 6px 11px; font-size: 13.5px; font-weight: 700; white-space: nowrap; min-height: 40px; color: var(--muted); }
+.stat button b { margin-left: 5px; color: var(--ink); }
+.stat button[aria-pressed="true"] { background: var(--apricot); border-color: var(--apricot); color: var(--ink); }
+.ptr { position: fixed; left: 50%; top: 10px; z-index: 30; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 7px 16px; font-size: 13px; font-weight: 700; pointer-events: none; }
+.tip { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1.5px dashed var(--apricot); border-radius: 16px; padding: 10px 12px 10px 14px; font-size: 13px; margin: 0 0 10px; }
+.tip span { flex: 1; }
+.tip button { flex: none; border: 0; background: var(--apricot-soft); border-radius: var(--r-pill); font-weight: 700; font-size: 13px; padding: 8px 14px; min-height: 40px; }
+.d-memo { margin: 8px 0 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.d-memo:empty, .d-by:empty { display: none; }
+.d-by { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.d-review { margin: 10px 0 0; }
+.d-want { width: 100%; justify-content: center; margin: 14px 0 0; min-height: 48px; font-size: 15px; }
+#detail-view .btns { margin-top: 10px; }
+#detail-view .primary { text-align: center; text-decoration: none; color: var(--ink); }
+.grow { flex: 1; }
+#opt-view { display: flex; flex-direction: column; gap: 14px; }
+#opt-view[hidden] { display: none; }
+#opt-view .tools { margin: 0; }
+#opt-view .tools .seg { flex: 1; }
 .row { display: flex; gap: 8px; align-items: center; }
 .seg { display: flex; background: var(--apricot-soft); border-radius: var(--r-pill); padding: 4px; gap: 2px; flex: 1; }
 .seg button {
@@ -128,7 +160,12 @@ background: #FFE9EE; border: 1.5px solid #FFC9D6; border-radius: 16px; padding: 
 .want.both { background: #FFDFE7; border-color: #FF9DB5; }
 .card.both { border-color: #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA; }
 .list.grid .want { display: none; }
-.want-tile { display: none; }
+.want-tile { display: inline-flex; align-items: center; justify-content: center; position: relative; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
+.card .want-tile.some { color: #E4476B; border-color: #FFC9D6; }
+.card .want-tile[aria-pressed="true"] { color: #E4476B; border-color: #FFC9D6; background: #FFF0F3; }
+.card .want-tile.both { color: #E4476B; background: #FFDFE7; border-color: #FF9DB5; }
+.want-tile:active svg { transform: scale(.8); }
+.want-tile svg { transition: transform .15s; }
 .list.grid .want-tile {
 display: inline-flex; align-items: center; justify-content: center; position: absolute; right: 9px; bottom: 9px; width: 36px; height: 36px; padding: 0;
 border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); color: var(--muted);
@@ -147,8 +184,14 @@ border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); co
 .card {
 position: relative; background: var(--card); border-radius: var(--r-card);
 border: 1.5px solid var(--line); box-shadow: 0 4px 0 var(--line);
-padding: 14px 14px 12px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px;
+padding: 14px 12px 12px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px;
 }
+.side { grid-column: 3; grid-row: 1 / span 3; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.card.done .side { padding-top: 36px; }
+.side .actions { margin: 0; }
+.card .link { font-size: 0; gap: 0; padding: 0; width: 44px; min-height: 44px; justify-content: center; }
+.card .link svg { width: 19px; height: 19px; }
+.list.grid .side { display: contents; }
 .card.sample { border-style: dashed; box-shadow: none; opacity: .75; }
 .check {
 grid-row: 1 / span 2; align-self: start;
@@ -167,7 +210,7 @@ display: grid; place-items: center; padding: 0;
 .kind.place i { background: #9ED3B7; }
 .kind.food i { background: var(--apricot); }
 .title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; padding-right: 4px; }
-.card.done .title { padding-right: 70px; }
+.card.done .title { padding-right: 26px; }
 .memo { margin: 2px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
 .ctags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .ctags span { background: var(--apricot-soft); border-radius: var(--r-pill); padding: 1px 10px; font-size: 12px; font-weight: 500; }
@@ -254,7 +297,8 @@ max-width: calc(100% - 32px); text-align: center;
 }
 .toast[hidden] { display: none; }
 .tools { display: flex; gap: 8px; align-items: center; margin: 2px 0 10px; }
-.search { position: relative; margin: 2px 0 8px; }
+.search { position: relative; margin: 8px 0 0; }
+body { overscroll-behavior-y: contain; }
 .search input { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 11px 44px 11px 40px; font: inherit; font-size: 16px; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search input:focus { outline: none; border-color: var(--apricot); }
@@ -386,11 +430,13 @@ body { font-size: 16px; }
 </head>
 <body>
 <div class="app">
-<header class="head">
-<h1>ふたりの<br><span>いきたい</span>リスト</h1>
-<div class="tally" id="f-status" role="group" aria-label="行ったかどうかでしぼる">
-<button type="button" data-v="todo" aria-pressed="true"><b id="n-todo">0</b><small>これから</small></button>
-<button type="button" data-v="done" aria-pressed="false"><b id="n-done">0</b><small>いった</small></button>
+<div class="top" id="top">
+<header class="head2">
+<h1>ふたりの<span>いきたい</span>リスト</h1>
+<div class="hbtns">
+<button type="button" class="hbtn" id="q-open" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+<button type="button" class="hbtn" id="opt-open" aria-label="並び順と表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
+<button type="button" class="hbtn gacha" id="g-bar" aria-label="ガチャ" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13M12 7c-1.5-4-6-3.5-5-1 .6 1.300 3 1 5 1zM12 7c1.500-4 6-3.500 5-1-.6 1.300-3 1-5 1z"/></svg><i class="dot"></i></button>
 </div>
 </header>
 <div class="filters">
@@ -402,28 +448,25 @@ body { font-size: 16px; }
 <button type="button" data-v="do" aria-pressed="false">やりたい</button>
 </div>
 </div>
+<div class="row2">
+<div class="stat" id="f-status" role="group" aria-label="行ったかどうかでしぼる">
+<button type="button" data-v="todo" aria-pressed="true">これから<b id="n-todo">0</b></button>
+<button type="button" data-v="done" aria-pressed="false">いった<b id="n-done">0</b></button>
+</div>
 <div class="tags-scroll" id="f-tags" role="group" aria-label="タグでしぼる"></div>
 </div>
-<div class="search" role="search">
+</div>
+<div class="search" id="q-wrap" role="search" hidden>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
 <input type="search" id="q" placeholder="さがす（なまえ・メモ・タグ・感想）" aria-label="リストをさがす" autocomplete="off" enterkeyhint="search">
-<button type="button" id="q-clear" aria-label="検索を消す" hidden>×</button>
+<button type="button" id="q-clear" aria-label="検索をやめる">×</button>
 </div>
+</div>
+<div class="ptr" id="ptr" hidden></div>
 <p class="search-info" id="q-info" hidden></p>
-<div class="tools">
-<select id="f-sort" aria-label="並び替え">
-<option value="new">新しい順</option>
-<option value="old">古い順</option>
-<option value="rating">評価順</option>
-</select>
-<div class="seg" id="f-view" role="group" aria-label="表示の切り替え">
-<button type="button" data-v="list" aria-pressed="true">リスト</button>
-<button type="button" data-v="grid" aria-pressed="false">タイル</button>
-</div>
-</div>
 <p class="notice" id="notice" hidden></p>
 <button type="button" class="news" id="news" hidden><b id="news-text"></b><small id="news-act"></small></button>
-<button type="button" class="gbar" id="g-bar" hidden></button>
+<div class="tip" id="tip" hidden><span>カードを<b>右へスワイプ</b>で「行った！」、<b>左へスワイプ</b>で消せます。タップすると中身を見られます。</span><button type="button" id="tip-ok">OK</button></div>
 <main class="list" id="list" aria-live="polite"></main>
 </div>
 <div class="fab-wrap"><div class="fab-row"><button type="button" class="fab pick" id="pick-btn">どこ行く？</button><button type="button" class="fab" id="add-btn">＋ 追加</button></div></div>
@@ -470,6 +513,10 @@ body { font-size: 16px; }
 <label for="i-memo">メモ</label>
 <textarea id="i-memo" maxlength="300" placeholder="食べたいメニュー、行きたい季節など"></textarea>
 </div>
+<div class="field">
+<label for="i-yomi">よみ（さがす用・なくてもOK）</label>
+<input type="text" id="i-yomi" maxlength="80" placeholder="例：すしさいとう" autocomplete="off">
+</div>
 </div>
 <div class="field" id="f-by">
 <label for="i-by">追加する人</label>
@@ -509,6 +556,44 @@ body { font-size: 16px; }
 <button type="button" class="text-btn" id="r-undo">チェックを取り消す</button>
 </div>
 </form>
+<div id="detail-view" hidden>
+<div>
+<div class="kind" id="d-kind"></div>
+<p class="pick-name" id="d-name"></p>
+<div class="ctags" id="d-tags"></div>
+<p class="d-memo" id="d-memo"></p>
+<p class="d-by" id="d-by"></p>
+<div class="review d-review" id="d-review" hidden></div>
+</div>
+<button type="button" class="want d-want" id="d-want"></button>
+<div class="btns"><a class="primary" id="d-link" target="_blank" rel="noopener noreferrer"></a></div>
+<div class="btns">
+<button type="button" class="secondary grow" id="d-check"></button>
+<button type="button" class="secondary grow" id="d-edit">なおす</button>
+</div>
+</div>
+<div id="opt-view" hidden>
+<div class="field">
+<span class="lbl">並び順</span>
+<div class="tools">
+<select id="f-sort" aria-label="並び替え">
+<option value="new">新しい順</option>
+<option value="old">古い順</option>
+<option value="rating">評価順</option>
+</select>
+</div>
+</div>
+<div class="field">
+<span class="lbl">表示</span>
+<div class="tools">
+<div class="seg" id="f-view" role="group" aria-label="表示の切り替え">
+<button type="button" data-v="list" aria-pressed="true">リスト</button>
+<button type="button" data-v="grid" aria-pressed="false">タイル</button>
+</div>
+</div>
+</div>
+<div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
+</div>
 <div id="pick-view" hidden>
 <div>
 <div class="kind" id="pick-kind"></div>
@@ -647,6 +732,7 @@ doneAt: typeof d.doneAt === "number" ? d.doneAt : 0,
 rating: typeof d.rating === "number" ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
 comment: str(d.comment, 400),
 by: str(d.by, 10),
+yomi: str(d.yomi, 80),
 createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
 want: Array.isArray(d.want) ? d.want.filter(function (n, i, a) { return typeof n === "string" && n && a.indexOf(n) === i; }).slice(0, 4).map(function (n) { return n.slice(0, 10); }) : [],
 doneBy: str(d.doneBy, 10),
@@ -656,6 +742,8 @@ reviewAt: typeof d.reviewAt === "number" ? d.reviewAt : 0
 }
 var ICON_HEART = '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
 // ---- what the other person did since this device last looked ----
+var tipSeen = false;
+try { tipSeen = localStorage.getItem("futari-tip") === "1"; } catch (e) {}
 var seenAt = 0, hiddenAt = 0, newOnly = false, newsOff = false;
 try { seenAt = Number(localStorage.getItem("futari-seen")) || 0; } catch (e) {}
 function markSeen() { hiddenAt = Date.now(); try { localStorage.setItem("futari-seen", String(hiddenAt)); } catch (e) {} }
@@ -837,8 +925,19 @@ try { s = s.normalize("NFKC"); } catch (e) {}
 return s.toLowerCase().replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 96); });
 }
 function queryWords() { return fold($("q").value).split(/\s+/).filter(Boolean); }
+// Common words whose kanji people type in kana when searching. Names outside this list use the card's own reading field.
+var READ = ("寿司:すし,鮨:すし,焼肉:やきにく,焼鳥:やきとり,焼き鳥:やきとり,居酒屋:いざかや,食堂:しょくどう,定食:ていしょく,蕎麦:そば,饂飩:うどん,鰻:うなぎ,餃子:ぎょうざ,中華:ちゅうか,和食:わしょく,洋食:ようしょく,韓国:かんこく,天ぷら:てんぷら,天麩羅:てんぷら,鍋:なべ,丼:どん,肉:にく,魚:さかな,海鮮:かいせん,牡蠣:かき,蟹:かに,鉄板:てっぱん,串:くし,酒:さけ,珈琲:こーひー,喫茶:きっさ,茶:ちゃ,抹茶:まっちゃ,甘味:かんみ,菓子:かし,氷:こおり,苺:いちご,桃:もも,朝食:ちょうしょく,朝:あさ,昼:ひる,夜:よる,"
++ "温泉:おんせん,銭湯:せんとう,水族館:すいぞくかん,動物園:どうぶつえん,美術館:びじゅつかん,博物館:はくぶつかん,科学館:かがくかん,遊園地:ゆうえんち,映画:えいが,公園:こうえん,庭園:ていえん,神社:じんじゃ,神宮:じんぐう,寺:てら,城:しろ,海:うみ,山:やま,川:かわ,湖:みずうみ,島:しま,滝:たき,森:もり,花:はな,花火:はなび,桜:さくら,紅葉:もみじ,夜景:やけい,星:ほし,雪:ゆき,祭:まつり,旅行:りょこう,旅館:りょかん,宿:やど,牧場:ぼくじょう,市場:いちば,商店街:しょうてんがい,展望:てんぼう,灯台:とうだい,橋:はし,港:みなと,駅:えき,体験:たいけん,教室:きょうしつ,陶芸:とうげい,記念日:きねんび,誕生日:たんじょうび,"
++ "東京:とうきょう,大阪:おおさか,京都:きょうと,神戸:こうべ,兵庫:ひょうご,奈良:なら,沖縄:おきなわ,北海道:ほっかいどう,札幌:さっぽろ,福岡:ふくおか,博多:はかた,名古屋:なごや,横浜:よこはま,鎌倉:かまくら,箱根:はこね,熱海:あたみ,伊豆:いず,日光:にっこう,軽井沢:かるいざわ,金沢:かなざわ,広島:ひろしま,仙台:せんだい,長野:ながの,千葉:ちば,埼玉:さいたま,神奈川:かながわ,静岡:しずおか,淡路:あわじ,姫路:ひめじ,渋谷:しぶや,新宿:しんじゅく,銀座:ぎんざ,浅草:あさくさ,梅田:うめだ,難波:なんば,三宮:さんのみや")
+.split(",").map(function (s) { return s.split(":"); });
+function readings(s) {
+var out = "";
+READ.forEach(function (p) { if (s.indexOf(p[0]) >= 0) out += " " + p[1]; });
+return out;
+}
 function matches(it, words) {
-var hay = fold([it.title, it.memo, it.tags.join(" "), it.comment, it.by, KIND_LABEL[it.kind]].join("\n"));
+var text = [it.title, it.memo, it.tags.join(" "), it.comment, it.by, KIND_LABEL[it.kind], it.yomi].join("\n");
+var hay = fold(text + readings(text));
 return words.every(function (w) { return hay.indexOf(w) >= 0; });
 }
 function visibleItems() {
@@ -897,7 +996,10 @@ body.appendChild(kind);
 body.appendChild(el("h3", { class: "title", text: it.title }));
 if (it.memo) body.appendChild(el("p", { class: "memo", text: it.memo }));
 if (it.tags.length) body.appendChild(el("div", { class: "ctags" }, it.tags.map(function (t) { return el("span", { text: t }); })));
-if (it.by) body.appendChild(el("div", { class: "by", text: it.by + " が追加" }));
+var byParts = [];
+if (it.by) byParts.push(it.by + " が追加");
+if (!sample && !it.done && it.want.length) byParts.push("♥ " + (both ? "ふたりとも" : it.want.join("・")));
+if (byParts.length) body.appendChild(el("div", { class: "by", text: byParts.join("　") }));
 if (!sample && unsent(it)) body.appendChild(el("div", { class: "by", text: stuck ? "未送信（つながると自動で送ります）" : "保存中…" }));
 card.appendChild(body);
 if (it.done) {
@@ -910,38 +1012,29 @@ if (it.doneAt) rv.appendChild(el("small", { text: md(it.doneAt) + (it.kind === "
 card.appendChild(rv);
 }
 }
+// One column of round buttons on the right; everything else lives in the detail sheet.
+var side = el("div", { class: "side" });
 var actions = el("div", { class: "actions" });
-if (it.url || !sample) {
-var a = el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer" }, [svg(ICON_PIN)]);
-a.appendChild(document.createTextNode(findLabel(it)));
+if (!sample) {
+var a = el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer", "aria-label": findLabel(it) }, [svg(ICON_PIN)]);
 actions.appendChild(a);
 }
 if (!sample && !it.done && (!readOnly || it.want.length)) {
 var mine = it.want.indexOf(myName()) >= 0;
-var wb = el("button", {
-type: "button", class: "want" + (both ? " both" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
-"aria-label": mine ? "行きたい！をはずす" : "行きたい！をつける",
-on: { click: function () { toggleWant(it); } }
-}, [svg(ICON_HEART)]);
-wb.appendChild(document.createTextNode(both ? "ふたりとも！" : it.want.length ? it.want.join("・") : "行きたい！"));
-actions.appendChild(wb);
-// Tiles have no room for the labelled button, so they get a round one in the corner.
 var wt = el("button", {
 type: "button", class: "want-tile" + (both ? " both" : it.want.length ? " some" : ""), "aria-pressed": mine ? "true" : "false", disabled: readOnly,
 "aria-label": (mine ? "行きたい！をはずす" : "行きたい！をつける") + (it.want.length ? "（" + it.want.join("・") + "）" : ""),
 on: { click: function () { toggleWant(it); } }
 }, [svg(ICON_HEART)]);
 if (both) wt.appendChild(el("b", { text: "2" }));
-card.appendChild(wt);
+side.appendChild(wt);
 }
-if (!sample && !readOnly && !isTmp(it)) {
-actions.appendChild(el("button", { type: "button", class: "ghost", text: "なおす", on: { click: function () { openForm(it); } } }));
-}
-if (actions.childNodes.length) card.appendChild(actions);
-if (!sample && !readOnly && !isTmp(it)) {
+if (actions.childNodes.length) side.appendChild(actions);
+if (side.childNodes.length) card.appendChild(side);
+if (!sample) {
 card.classList.add("tap");
-card.addEventListener("click", function (e) { if (Date.now() - swiped > 400 && !e.target.closest("button, a")) openForm(it); });
-addSwipe(card, it);
+card.addEventListener("click", function (e) { if (Date.now() - swiped > 400 && !e.target.closest("button, a")) openDetail(it); });
+if (!readOnly && !isTmp(it)) addSwipe(card, it);
 }
 return card;
 }
@@ -1002,8 +1095,8 @@ return;
 }
 var vis = visibleItems();
 var searching = queryWords().length > 0;
-$("q-clear").hidden = !$("q").value;
 $("q-info").hidden = !searching;
+$("tip").hidden = tipSeen || readOnly || !loaded || !items.length || searching;
 $("q-info").textContent = searching ? "ぜんぶの中から " + vis.length + "件（行ったものも含む）" : "";
 if (!vis.length) {
 var e1 = el("p", { class: "empty" }, [el("b", { text: searching ? "見つかりませんでした" : "ここには何もありません" })]);
@@ -1021,6 +1114,8 @@ $("review-form").hidden = which !== "review";
 $("pick-view").hidden = which !== "pick";
 $("who-view").hidden = which !== "who";
 $("gacha-view").hidden = which !== "gacha";
+$("detail-view").hidden = which !== "detail";
+$("opt-view").hidden = which !== "opt";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 if (!histPushed) { try { history.pushState({ sheet: 1 }, ""); histPushed = true; } catch (e) {} }
@@ -1056,6 +1151,7 @@ delArmed = false;
 $("i-url").value = it ? it.url : "";
 $("i-title").value = it ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
+$("i-yomi").value = it ? it.yomi : "";
 $("i-newtag").value = "";
 $("i-by").value = it ? it.by : myName();
 form.auto = false;
@@ -1115,7 +1211,42 @@ if (on) next.push(me);
 patchLocal(it.id, { want: next });
 enqueue({ fn: "saveItem", arg: { id: it.id, wantSet: { name: me, on: on } } });
 saveCache(); render();
+if (detailOpen()) renderDetail();
 if (on && next.length >= 2) toast("ふたりとも行きたい！");
+}
+// ---- detail sheet: look first, edit only on purpose ----
+var detailId = null;
+function detailOpen() { return detailId && !$("backdrop").hidden && !$("detail-view").hidden; }
+function detailItem() { return items.find(function (x) { return x.id === detailId; }) || null; }
+function renderDetail() {
+var it = detailItem();
+if (!it) return;
+var k = $("d-kind"); k.className = "kind " + it.kind; k.textContent = ""; k.appendChild(el("i")); k.appendChild(document.createTextNode(KIND_LABEL[it.kind]));
+$("d-name").textContent = it.title;
+var dt = $("d-tags"); dt.textContent = ""; it.tags.forEach(function (t) { dt.appendChild(el("span", { text: t })); });
+$("d-memo").textContent = it.memo;
+$("d-by").textContent = [it.by ? it.by + " が追加" : "", it.createdAt ? md(it.createdAt) : ""].filter(Boolean).join("・");
+var rv = $("d-review"); rv.textContent = "";
+rv.hidden = !(it.done && (it.rating || it.comment || it.doneAt));
+if (!rv.hidden) {
+if (it.rating) rv.appendChild(starsNode(it.rating));
+if (it.comment) rv.appendChild(el("p", { text: it.comment }));
+if (it.doneAt) rv.appendChild(el("small", { text: md(it.doneAt) + (it.kind === "do" ? " にやった" : " に行った") }));
+}
+var w = $("d-want"), both = bothWant(it), mine = it.want.indexOf(myName()) >= 0;
+w.hidden = it.done || readOnly;
+w.className = "want d-want" + (both ? " both" : "");
+w.setAttribute("aria-pressed", mine ? "true" : "false");
+w.textContent = ""; w.appendChild(svg(ICON_HEART));
+w.appendChild(document.createTextNode(both ? "ふたりとも行きたい！" : it.want.length ? it.want.join("・") + " が行きたい" : "行きたい！をつける"));
+var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
+$("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
+$("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
+}
+function openDetail(it) {
+detailId = it.id;
+renderDetail();
+openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行ったところ") : "いきたい");
 }
 function setDone(it) {
 justDone = it.id;
@@ -1139,7 +1270,7 @@ var title = $("i-title").value.trim().slice(0, 80);
 if (rawUrl && !url) { $("i-err").textContent = "URLの形が正しくないようです。https:// から始まるリンクを貼ってください。"; return; }
 if (!title && url) title = nameFromUrl(url);
 if (!title) { $("i-err").textContent = "なまえを入れてください。"; return; }
-var data = { title: title, url: url, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), by: $("i-by").value.trim().slice(0, 10) };
+var data = { title: title, url: url, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
 try { if (data.by) localStorage.setItem("futari-me", data.by); } catch (e) {}
 if (form.id) {
 var id = form.id;
@@ -1307,7 +1438,47 @@ openSheet("pick", "今日はここ！");
 }
 $("q").addEventListener("input", render);
 $("q").addEventListener("keydown", function (e) { if (e.key === "Enter") { try { $("q").blur(); } catch (err) {} } });
-$("q-clear").addEventListener("click", function () { $("q").value = ""; render(); });
+$("q-clear").addEventListener("click", function () { $("q").value = ""; $("q-wrap").hidden = true; render(); });
+$("q-open").addEventListener("click", function () {
+var w = $("q-wrap");
+if (!w.hidden && !$("q").value) { w.hidden = true; return; }
+w.hidden = false;
+try { $("q").focus(); } catch (e) {}
+});
+$("opt-open").addEventListener("click", function () { openSheet("opt", "並び順と表示"); });
+$("d-want").addEventListener("click", function () { var it = detailItem(); if (it) toggleWant(it); });
+$("d-check").addEventListener("click", function () { var it = detailItem(); if (it) onCheck(it); });
+$("d-edit").addEventListener("click", function () { var it = detailItem(); if (it) openForm(it); });
+$("tip-ok").addEventListener("click", function () { tipSeen = true; try { localStorage.setItem("futari-tip", "1"); } catch (e) {} render(); });
+// The top bar steps aside while reading down the list and returns on the way back up.
+var lastY = 0;
+window.addEventListener("scroll", function () {
+var y = window.scrollY || 0, cl = $("top").classList;
+if (y > lastY + 6 && y > 140 && $("q-wrap").hidden) cl.add("away");
+else if (y < lastY - 6 || y < 60) cl.remove("away");
+lastY = y;
+}, { passive: true });
+// Pull down at the very top to fetch the other person's latest changes.
+var pull = { on: false, y: 0, d: 0 };
+function pullShow(text) { var p = $("ptr"); p.textContent = text; p.hidden = !text; }
+window.addEventListener("touchstart", function (e) {
+pull.on = (window.scrollY || 0) <= 0 && $("backdrop").hidden && !locked && e.touches.length === 1;
+pull.y = pull.on ? e.touches[0].clientY : 0; pull.d = 0;
+}, { passive: true });
+window.addEventListener("touchmove", function (e) {
+if (!pull.on) return;
+pull.d = e.touches[0].clientY - pull.y;
+if ((window.scrollY || 0) > 0) { pull.on = false; pullShow(""); return; }
+pullShow(pull.d > 90 ? "はなして更新" : pull.d > 24 ? "ひっぱって更新" : "");
+}, { passive: true });
+window.addEventListener("touchend", function () {
+if (!pull.on) return;
+pull.on = false;
+if (pull.d <= 90) { pullShow(""); return; }
+pullShow("更新中…");
+sync(); gLoad();
+setTimeout(function () { pullShow(""); }, 900);
+});
 $("news").addEventListener("click", function () {
 if (newOnly) { newOnly = false; newsOff = true; seenAt = Date.now(); markSeen(); }
 else newOnly = true;
@@ -1373,10 +1544,10 @@ function gBar() {
 var b = $("g-bar");
 if (!G || locked) { b.hidden = true; return; }
 var me = gMe(), p = me ? G.players[me] : null;
+var can = !p || !p.drawnToday;
 b.hidden = false;
-if (!p || !p.drawnToday) { b.className = "gbar"; b.textContent = "今日のガチャを引く"; return; }
-b.className = "gbar drawn";
-b.textContent = "ガチャ：スタンプ " + p.stamps + "個・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚";
+b.className = "hbtn gacha" + (can ? " can" : "");
+b.setAttribute("aria-label", can ? "今日のガチャを引く" : "ガチャ（スタンプ " + p.stamps + "個・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚）");
 }
 function setMe(n) { try { localStorage.setItem("futari-me", n); } catch (e) {} gBar(); }
 function openWho() {

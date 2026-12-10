@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Draws the app's main screens with sample data, for looking at or for comparing two versions.
+
+    python3 tools/screens.py out/after                 # screenshots of the current index.html
+    python3 tools/screens.py out/before --page old.html
+    python3 tools/screens.py --compare out/before out/after
+
+Animations and the text cursor are switched off and the clock is fixed, so an unchanged
+screen gives an identical picture. Needs google-chrome and, for --compare, Pillow.
+"""
+import argparse, pathlib, subprocess, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+G = "document.getElementById"
+# name -> what to do after the page has loaded. WHO and LOCK change the starting state instead.
+SCREENS = {
+    "home": "",
+    "list": f'{G}("t-list").click()',
+    "grid": f'{G}("t-list").click();{G}("opt-open").click();document.querySelector("#f-view [data-v=grid]").click();document.querySelector("#opt-view [data-close]").click()',
+    "list_done": f'{G}("t-list").click();document.querySelector("#f-status [data-v=done]").click()',
+    "search": f'{G}("t-list").click();{G}("q-open").click();var q={G}("q");q.value="かふぇ";q.dispatchEvent(new Event("input"))',
+    "detail": f'{G}("t-list").click();document.querySelector(".card").click()',
+    "edit": f'{G}("t-list").click();document.querySelector(".card").click();{G}("d-edit").click()',
+    "add": f'{G}("add-btn").click()',
+    "review": f'{G}("t-list").click();document.querySelector(".card .check").click()',
+    "options": f'{G}("t-list").click();{G}("opt-open").click()',
+    "trash": f'{G}("t-list").click();{G}("opt-open").click();{G}("trash-open").click()',
+    "pick": f'{G}("pick-btn").click()',
+    "memories": f'{G}("t-mem").click()',
+    "memory_detail": f'{G}("t-mem").click();document.querySelector(".ev").click()',
+    "gacha": f'{G}("t-gacha").click()',
+    "jackpot": f'{G}("jp").hidden=false',
+    "who": "WHO",
+    "lock": "LOCK",
+}
+FREEZE = "<style>*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>"
+
+
+def shoot(page_path, out_dir):
+    page = pathlib.Path(page_path).read_text(encoding="utf-8")
+    mock = (root / "tools" / "preview_mock.js").read_text(encoding="utf-8")
+    out = pathlib.Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    at = page.index("<script>")
+    for name, action in SCREENS.items():
+        m = mock
+        if action == "WHO":
+            m, action = m.replace('localStorage.setItem("futari-me","たろう");', 'localStorage.removeItem("futari-me");'), ""
+        if action == "LOCK":
+            m, action = m.replace('localStorage.setItem("futari-pass","x");', 'localStorage.removeItem("futari-pass");'), ""
+        html = out / f"{name}.html"
+        html.write_text(page[:at] + FREEZE + "<script>\n" + m + "</script>" + page[at:]
+                        + f"<script>setTimeout(function(){{{action}}},400)</script>", encoding="utf-8")
+        subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                        "--window-size=390,844", "--virtual-time-budget=3000",
+                        f"--screenshot={out / (name + '.png')}", html.resolve().as_uri()],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        html.unlink()
+    print(f"{len(SCREENS)} screens written to {out}")
+
+
+def compare(a, b):
+    from PIL import Image, ImageChops
+    changed = []
+    for name in SCREENS:
+        box = ImageChops.difference(Image.open(pathlib.Path(a) / f"{name}.png").convert("RGB"),
+                                    Image.open(pathlib.Path(b) / f"{name}.png").convert("RGB")).getbbox()
+        print(f"{name:14} {'same' if box is None else 'CHANGED ' + str(box)}")
+        if box:
+            changed.append(name)
+    print("changed:", ", ".join(changed) if changed else "none")
+    return 1 if changed else 0
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("dirs", nargs="+")
+    ap.add_argument("--page", default=str(root / "index.html"))
+    ap.add_argument("--compare", action="store_true")
+    args = ap.parse_args()
+    if args.compare:
+        if len(args.dirs) != 2:
+            ap.error("--compare needs two directories")
+        sys.exit(compare(*args.dirs))
+    shoot(args.page, args.dirs[0])

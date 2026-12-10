@@ -47,11 +47,11 @@ const rows=()=>server.listItems(null,P);
 const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify({fn,arg,pass:P})}}).t);
 (async()=>{
   const A=client(), B=client();
-  A.store['futari-pass']=P; A.store['futari-me']='しょう'; A.store['futari-filter']=JSON.stringify({kind:'all',status:'all',tag:null});
-  B.store['futari-pass']=P; B.store['futari-me']='あや'; B.store['futari-filter']=A.store['futari-filter'];
-  server.saveItem({title:'すし屋',kind:'food',by:'しょう',createdAt:T-9e6},P);
-  server.saveItem({title:'水族館',kind:'place',by:'あや',createdAt:T-8e6},P);
-  post('joinMember','しょう'); post('joinMember','あや');
+  A.store['futari-pass']=P; A.store['futari-me']='たろう'; A.store['futari-filter']=JSON.stringify({kind:'all',status:'all',tag:null});
+  B.store['futari-pass']=P; B.store['futari-me']='はな'; B.store['futari-filter']=A.store['futari-filter'];
+  server.saveItem({title:'すし屋',kind:'food',by:'たろう',createdAt:T-9e6},P);
+  server.saveItem({title:'水族館',kind:'place',by:'はな',createdAt:T-8e6},P);
+  post('joinMember','たろう'); post('joinMember','はな');
   A.boot(); B.boot(); await sleep(60);
   assert(!A.els['who-list'] || A.els['who-list'].childNodes.length===0,'a known person is not asked who they are');
   assert(cards(A).length===2,'list loads over the new connection');
@@ -59,11 +59,11 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   // hearts
   let sushiA=cards(A).find(c=>/すし屋/.test(txt(c)));
   btn(sushiA,'want-tile').h.click(); await sleep(40);
-  assert(JSON.stringify(rows().find(r=>r.title==='すし屋').want)==='["しょう"]','heart saved for one person');
+  assert(JSON.stringify(rows().find(r=>r.title==='すし屋').want)==='["たろう"]','heart saved for one person');
   // B is stale (has not reloaded) and hearts the same card: A's heart must survive
   let sushiB=cards(B).find(c=>/すし屋/.test(txt(c)));
   btn(sushiB,'want-tile').h.click(); await sleep(40);
-  assert(rows().find(r=>r.title==='すし屋').want.sort().join()==='あや,しょう','second heart from a stale phone keeps the first');
+  assert(rows().find(r=>r.title==='すし屋').want.sort().join()==='たろう,はな','second heart from a stale phone keeps the first');
   // editing the card elsewhere keeps hearts
   server.saveItem({id:rows().find(r=>r.title==='すし屋').id,memo:'予約いる'},P);
   assert(rows().find(r=>r.title==='すし屋').want.length===2,'editing a card keeps hearts');
@@ -75,18 +75,18 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(A.els['pick-both'].hidden===(A.els['pick-name'].textContent!=='すし屋'),'pick view says when both want it');
   // un-heart
   btn(cards(A)[0],'want-tile').h.click(); await sleep(40);
-  assert(rows().find(r=>r.title==='すし屋').want.join()==='あや','heart can be removed, other stays');
+  assert(rows().find(r=>r.title==='すし屋').want.join()==='はな','heart can be removed, other stays');
   // news: B adds + marks done + reviews while A is away
   A.hide(); T+=60*60e3;
   B.els['i-title'].value='カフェ'; B.els['add-btn']&&0;
-  server.saveItem({title:'パン屋',kind:'food',by:'あや',createdAt:T},P);
+  server.saveItem({title:'パン屋',kind:'food',by:'はな',createdAt:T},P);
   const aq=cards(B).find(c=>/水族館/.test(txt(c)));
   btn(aq,'check').h.click(); await sleep(40);
   B.els['r-comment'].value='たのしかった'; B.els['review-form'].h.submit({preventDefault(){}}); await sleep(40);
   const r=rows().find(x=>x.title==='水族館');
-  assert(r.done&&r.doneBy==='あや'&&r.reviewBy==='あや'&&r.reviewAt===T,'done/review record who did it');
+  assert(r.done&&r.doneBy==='はな'&&r.reviewBy==='はな'&&r.reviewAt===T,'done/review record who did it');
   T+=10*60e3; A.show(); await sleep(60);
-  assert(A.els.news.hidden===false && /あや/.test(A.els['news-text'].textContent) && /追加 1件/.test(A.els['news-text'].textContent) && /行った 1件/.test(A.els['news-text'].textContent) && /感想 1件/.test(A.els['news-text'].textContent),'banner: '+A.els['news-text'].textContent);
+  assert(A.els.news.hidden===false && /はな/.test(A.els['news-text'].textContent) && /追加 1件/.test(A.els['news-text'].textContent) && /行った 1件/.test(A.els['news-text'].textContent) && /感想 1件/.test(A.els['news-text'].textContent),'banner: '+A.els['news-text'].textContent);
   assert(cards(A).filter(c=>flat(c).some(x=>x.className==='nb')).length===2,'two cards carry a badge');
   assert(B.els.news.hidden===true,'the person who did it sees no banner');
   A.els.news.h.click(); console.log(cards(A).length, A.els['news-text'].textContent, cards(A).map(c=>txt(c).slice(0,40)));
@@ -95,7 +95,7 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(cards(A).length===3 && A.els.news.hidden===true,'tapping again returns and clears the banner');
   // share target
   const C=client('?title='+encodeURIComponent('ラーメン一番')+'&text='+encodeURIComponent('ラーメン一番\nhttps://maps.app.goo.gl/AbCd123'));
-  C.store['futari-pass']=P; C.store['futari-me']='しょう'; C.boot(); await sleep(40);
+  C.store['futari-pass']=P; C.store['futari-me']='たろう'; C.boot(); await sleep(40);
   assert(C.els['i-url'].value==='https://maps.app.goo.gl/AbCd123' && C.els['i-title'].value==='ラーメン一番' && C.els.backdrop.hidden===false,'shared place opens the add form filled in');
   assert(C.replaced==='/f/','shared text is removed from the address');
   const D=client('?text='+encodeURIComponent('https://maps.app.goo.gl/Zz9'));
@@ -110,7 +110,7 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(cards(A).length===1 && /パン屋/.test(txt(cards(A)[0])),'hiragana finds katakana');
   A.els.q.value='たのしかった'; A.els.q.h.input();
   assert(cards(A).length===1 && /水族館/.test(txt(cards(A)[0])),'search reaches comments and done cards');
-  A.els.q.value='あや ごはん'; A.els.q.h.input();
+  A.els.q.value='はな ごはん'; A.els.q.h.input();
   assert(cards(A).length===1 && /パン屋/.test(txt(cards(A)[0])),'two words must both match');
   A.els.q.value='zzz'; A.els.q.h.input();
   assert(cards(A).length===0 && /見つかりません/.test(txt(A.els.list)),'no match message');
@@ -127,7 +127,7 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   pan.h.click({target:{closest(){return null}}});
   assert(A.els['detail-view'].hidden===false && A.els['d-name'].textContent==='パン屋' && A.els['item-form'].hidden===true,'tapping a card opens the read-only detail, not the editor');
   A.els['d-want'].h.click(); await sleep(40);
-  assert(rows().find(r=>r.title==='パン屋').want.join()==='しょう' && /しょう が行きたい/.test(txt(A.els['d-want'])),'heart works from the detail sheet');
+  assert(rows().find(r=>r.title==='パン屋').want.join()==='たろう' && /たろう が行きたい/.test(txt(A.els['d-want'])),'heart works from the detail sheet');
   A.els['d-edit'].h.click();
   assert(A.els['item-form'].hidden===false && A.els['i-title'].value==='パン屋','edit opens from the detail sheet');
   A.els['i-yomi'].value='ぶーらんじぇりー'; A.els['item-form'].h.submit({preventDefault(){}}); await sleep(40);
@@ -141,7 +141,7 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   // tabs
   assert(A.els['pg-home'].hidden===false && A.els['pg-list'].hidden===true,'app opens on the home tab');
   A.els['t-home'].h.click();
-  assert(/しょうさん/.test(A.els['hm-hi'].textContent) && txt(A.els['hm-stats']).replace(/\|/g,'').includes('これから'),'home greets by name and shows counts: '+txt(A.els['hm-stats']));
+  assert(/たろうさん/.test(A.els['hm-hi'].textContent) && txt(A.els['hm-stats']).replace(/\|/g,'').includes('これから'),'home greets by name and shows counts: '+txt(A.els['hm-stats']));
   A.els['t-mem'].h.click();
   assert(A.els['pg-mem'].hidden===false && /水族館/.test(txt(A.els['mem-body'])) && /たのしかった/.test(txt(A.els['mem-body'])),'memories lists what was visited with its comment');
   A.els['t-gacha'].h.click(); await sleep(40);
@@ -208,14 +208,14 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   const F=client(); F.store['futari-pass']=P; F.els; F.boot(); await sleep(80);
   assert(F.els.backdrop.hidden===false && F.els['who-view'].hidden===false && F.els['who-list'].childNodes.length===2,'a new phone is asked who is using it, with a button per person');
   F.els['who-list'].childNodes[1].h.click();
-  assert(F.store['futari-me']==='あや' && F.els.backdrop.hidden===true,'one tap picks the name');
+  assert(F.store['futari-me']==='はな' && F.els.backdrop.hidden===true,'one tap picks the name');
   // jackpot
-  const E=client(); E.store['futari-pass']=P; E.store['futari-me']='しょう';
+  const E=client(); E.store['futari-pass']=P; E.store['futari-me']='たろう';
   E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);
   RND=0.95; E.els['g-draw'].h.click(); await sleep(60);
   assert(/hot/.test(E.els['g-cap'].className) && E.els.jp===undefined,'a jackpot is teased first: capsule turns gold, overlay not yet shown');
   await sleep(2400);
-  assert(E.els.jp.hidden===false && /しょうさん/.test(E.els['jp-s'].textContent),'then the jackpot screen appears');
+  assert(E.els.jp.hidden===false && /たろうさん/.test(E.els['jp-s'].textContent),'then the jackpot screen appears');
   E.els['jp-ok'].h.click();
   assert(E.els.jp.hidden===true && /おねがい券/.test(E.els['g-result'].textContent),'closing it returns to the gacha page with the result');
   RND=0.5;

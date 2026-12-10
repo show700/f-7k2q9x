@@ -13,6 +13,8 @@ A small two-person list app. The phone loads one file, `index.html`.
 | `server/Code.gs` | Reference copy of the spreadsheet-side code. The live copy runs in Apps Script; the password is set only there. |
 | `test/` | Tests that run the built page against the server code with stand-ins for the browser and Google services. |
 | `tools/build.py` | Puts `src/` together into `index.html`. |
+| `tools/screens.py` | Draws the main screens with sample data; can compare two versions. |
+| `CLAUDE.md` | How to change, check, publish and roll back (in Japanese). |
 
 ## Changing something
 

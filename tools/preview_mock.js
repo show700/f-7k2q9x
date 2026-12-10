@@ -1,0 +1,14 @@
+// Stand-in data and a fake server reply for tools/screens.py. Nothing here is real data.
+// The clock is fixed so two runs draw the same dates.
+(function(){var T=new Date(2026,11,10,12,0,0).getTime(),D=Date;function F(a,b,c,d,e,f,g){return arguments.length?new D(...arguments):new D(T)}F.now=function(){return T};F.prototype=D.prototype;F.UTC=D.UTC;F.parse=D.parse;window.Date=F;Math.random=function(){return 0.42}})();
+localStorage.setItem("futari-pass","x");localStorage.setItem("futari-me","たろう");localStorage.setItem("futari-seen",String(Date.now()-3600e3));
+localStorage.setItem("futari-filter",JSON.stringify({kind:"all",status:"all",tag:null}));localStorage.setItem("futari-view","list");
+var now=Date.now(),IT=[
+{id:"a1",title:"鮨 さいとう",kind:"food",tags:["寿司","記念日"],memo:"予約は1か月前から",by:"たろう",createdAt:now-9e7,want:["たろう","はな"]},
+{id:"a2",plan:new Date(now+10*864e5+9*36e5).toISOString().slice(0,10),title:"美ら海水族館",kind:"place",tags:["沖縄"],by:"はな",createdAt:now-6e5,want:["はな"]},
+{id:"a5",plan:new Date(now+24*864e5+9*36e5).toISOString().slice(0,10),title:"海の見えるカフェ",kind:"food",tags:["カフェ"],memo:"テラス席がいい",by:"はな",createdAt:now-5e7,want:["たろう"]},
+{id:"a3",title:"陶芸体験",kind:"do",tags:[],by:"たろう",createdAt:now-8e7,want:["たろう","はな"]},
+{id:"a6",title:"森のパンケーキ",kind:"food",tags:["カフェ"],by:"はな",createdAt:now-40*864e5,done:true,doneAt:now-17*864e5,doneBy:"たろう",rating:4,comment:""},
+{id:"a7",title:"まわる寿司 海",kind:"food",tags:["寿司"],by:"たろう",createdAt:now-20*864e5,done:true,doneAt:now-4*864e5,doneBy:"たろう",rating:4,comment:"炙りサーモンがおいしい"},
+{id:"a4",title:"神戸の夜景",kind:"place",tags:["兵庫"],by:"たろう",createdAt:now-7e7,done:true,doneAt:now-3e5,doneBy:"はな",rating:5,comment:"きれいだった！",reviewBy:"はな",reviewAt:now-3e5}];
+window.fetch=function(u,o){var b=JSON.parse(o.body),r=b.fn==="listItems"?IT:b.fn==="gachaState"?{members:["たろう","はな"],today:"2026-12-09",players:{"たろう":{stamps:3,drawnToday:false,tickets:[]},"はな":{stamps:1,drawnToday:false,tickets:[]}}}:true;return Promise.resolve({ok:true,json:function(){return Promise.resolve({ok:true,result:r})}})};

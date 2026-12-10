@@ -107,6 +107,23 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 .hero .hb2 { position: absolute; right: 26px; bottom: 14px; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(#fff 50%, #FF7C9C 50%); border: 3px solid var(--ink); transform: rotate(-18deg); animation: bob 2.4s ease-in-out infinite; }
 .hero.drawn .hb1, .hero.drawn .hb2 { display: none; }
 @keyframes bob { 50% { transform: rotate(-10deg) translateY(-5px); } }
+.next { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; border-radius: 26px; padding: 16px 18px; margin-bottom: 12px; color: #2F4A3C; background: linear-gradient(135deg, #D6F0E0, #BFE3F0); box-shadow: 0 6px 0 #A9D3C4; }
+.next .nx-l { flex: 1; min-width: 0; }
+.next small { display: block; font-size: 12.5px; font-weight: 700; opacity: .85; }
+.next b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 19px; line-height: 1.35; overflow-wrap: anywhere; }
+.next .nx-r { flex: none; display: flex; align-items: baseline; gap: 3px; background: rgba(255,255,255,.7); border-radius: 18px; padding: 6px 12px; }
+.next em { font-style: normal; font-family: var(--font-display); font-size: 38px; line-height: 1.1; color: #2F7A5C; }
+.next i { font-style: normal; font-size: 12.5px; font-weight: 700; }
+.next.today { background: linear-gradient(135deg, #FFE08A, #FFB9A0); box-shadow: 0 6px 0 #F0A77E; color: var(--ink); }
+.next.today em { color: var(--stamp); font-size: 28px; }
+#hm-plans { margin-bottom: 12px; }
+#hm-plans:empty { display: none; }
+.pl { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: var(--r-pill); background: #D6F0E0; color: #2F6A50; font-size: 11px; letter-spacing: 0; vertical-align: 1px; white-space: nowrap; }
+.pl.soon { background: #2F7A5C; color: #fff; }
+.pl.past { background: var(--line); color: var(--muted); }
+.list.grid .pl { flex: none; margin-left: 5px; padding: 1px 6px; }
+.d-plan { margin-top: 14px; }
+.d-plan input { flex: 1; min-width: 0; min-height: 48px; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 12px; font-size: 16px; }
 .hm-stats { display: flex; gap: 10px; margin-top: 14px; }
 .hm-stats button { flex: 1; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 10px 12px; }
 .hm-stats b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.25; }
@@ -529,6 +546,8 @@ body { font-size: 16px; }
 <div class="app">
 <section class="page" id="pg-home" hidden>
 <div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p></div>
+<button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
+<div id="hm-plans"></div>
 <button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><em id="hm-hero-b"></em></button>
 <div class="hm-stats" id="hm-stats"></div>
 <h2 class="hm-h">ふたりとも行きたい</h2>
@@ -708,6 +727,11 @@ body { font-size: 16px; }
 <div class="review d-review" id="d-review" hidden></div>
 </div>
 <button type="button" class="want d-want" id="d-want"></button>
+<div class="field d-plan" id="d-plan-row">
+<label for="d-plan">行く日</label>
+<div class="urlrow"><input type="date" id="d-plan"><button type="button" id="d-plan-clear">けす</button></div>
+<p class="hint" id="d-plan-text"></p>
+</div>
 <div class="btns"><a class="primary" id="d-link" target="_blank" rel="noopener noreferrer"></a></div>
 <div class="btns">
 <button type="button" class="secondary grow" id="d-check"></button>
@@ -865,6 +889,7 @@ rating: typeof d.rating === "number" ? Math.max(0, Math.min(5, Math.round(d.rati
 comment: str(d.comment, 400),
 by: str(d.by, 10),
 yomi: str(d.yomi, 80),
+plan: /^\d{4}-\d{2}-\d{2}$/.test(d.plan) ? d.plan : "",
 createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
 want: Array.isArray(d.want) ? d.want.filter(function (n, i, a) { return typeof n === "string" && n && a.indexOf(n) === i; }).slice(0, 4).map(function (n) { return n.slice(0, 10); }) : [],
 doneBy: str(d.doneBy, 10),
@@ -888,6 +913,19 @@ if (it.reviewAt > seenAt && it.reviewBy && it.reviewBy !== me) out.push("review"
 return out;
 }
 function bothWant(it) { return it.want.length >= 2; }
+// ---- the day we plan to go: whole days from today, by the phone's own calendar ----
+function planDate(it) { var a = it.plan.split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
+function planDays(it) {
+if (!it.plan || it.done) return null;
+var n = new Date();
+return Math.round((planDate(it).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 864e5);
+}
+function planDay(it) { var d = planDate(it); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + "日月火水木金土".charAt(d.getDay()) + "）"; }
+function planLabel(it) {
+var n = planDays(it);
+if (n === null) return "";
+return planDay(it) + (n === 0 ? " 今日！" : n > 0 ? " あと" + n + "日" : " すぎました");
+}
 function md(ts) { var d = new Date(ts); return (d.getMonth() + 1) + "/" + d.getDate(); }
 var toastTimer = 0;
 function toast(msg, undo) {
@@ -1084,6 +1122,9 @@ if (filter.tag && it.tags.indexOf(filter.tag) < 0) return false;
 if (bothOnly && !(bothWant(it) && !it.done)) return false;
 return true;
 }).sort(function (a, b) {
+var pa = planDays(a), pb = planDays(b), ua = pa !== null && pa >= 0, ub = pb !== null && pb >= 0;
+if (ua !== ub) return ua ? -1 : 1;
+if (ua && pa !== pb) return pa - pb;
 var wa = !a.done && bothWant(a), wb = !b.done && bothWant(b);
 if (wa !== wb) return wa ? -1 : 1;
 if (sortBy === "old") return a.createdAt - b.createdAt;
@@ -1125,6 +1166,8 @@ kind.appendChild(el("span", { class: "kl", text: KIND_LABEL[it.kind] }));
 if (!sample) {
 var nw = newsOf(it);
 if (nw.length) kind.appendChild(el("span", { class: "nb", text: nw[0] === "add" ? "NEW" : nw[0] === "done" ? (it.kind === "do" ? "やった" : "行った") : "感想" }));
+var pn = planDays(it);
+if (pn !== null) kind.appendChild(el("span", { class: "pl" + (pn < 0 ? " past" : pn <= 3 ? " soon" : ""), text: planLabel(it) }));
 if (!it.done && it.want.length) kind.appendChild(el("span", { class: "hearts", text: it.want.length >= 2 ? "♥♥" : "♥", "aria-label": it.want.join("・") + " が行きたい" }));
 }
 body.appendChild(kind);
@@ -1375,7 +1418,7 @@ document.body.appendChild(box);
 setTimeout(function () { try { box.remove(); } catch (e) {} }, 1500);
 }
 // ---- tabs: home / list / memories / gacha ----
-var tab = "home";
+var tab = "home", nextId = null;
 var TABS = ["home", "list", "mem", "gacha"];
 function setTab(t) {
 if (TABS.indexOf(t) < 0) t = "home";
@@ -1401,6 +1444,27 @@ var todo = items.filter(function (i) { return !i.done; }), done = items.filter(f
 var both = todo.filter(bothWant);
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
 $("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (fresh.length ? "・あたらしいことが" + fresh.length + "件" : "");
+var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
+var coming = plans.filter(function (it) { return planDays(it) >= 0; }), missed = plans.filter(function (it) { return planDays(it) < 0; });
+var nx = $("hm-next"), first = coming[0];
+nx.hidden = !first;
+if (first) {
+var n0 = planDays(first);
+nx.className = "next" + (n0 === 0 ? " today" : "");
+$("hm-next-d").textContent = "つぎのおでかけ・" + planDay(first);
+$("hm-next-t").textContent = first.title;
+$("hm-next-u").textContent = n0 === 0 ? "" : "あと";
+$("hm-next-n").textContent = n0 === 0 ? "今日！" : String(n0);
+$("hm-next-v").textContent = n0 === 0 ? "" : "日";
+nextId = first.id;
+}
+var hp = $("hm-plans"); hp.textContent = "";
+coming.slice(1, 4).concat(missed.slice(-2)).forEach(function (it) {
+var late = planDays(it) < 0;
+var pp = el("p", { text: it.title });
+pp.appendChild(el("small", { text: late ? planDay(it) + " の予定・もう行った？" : planLabel(it) }));
+hp.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av", text: late ? "？" : String(planDays(it)) }), pp]));
+});
 var hero = $("hm-hero"), p = G && gMe() ? G.players[gMe()] : null;
 hero.hidden = !G || locked;
 if (!hero.hidden) {
@@ -1502,9 +1566,24 @@ w.className = "want d-want" + (both ? " both" : "");
 w.setAttribute("aria-pressed", mine ? "true" : "false");
 w.textContent = ""; w.appendChild(svg(ICON_HEART));
 w.appendChild(document.createTextNode(both ? "ふたりとも行きたい！" : it.want.length ? it.want.join("・") + " が行きたい" : "行きたい！をつける"));
+$("d-plan-row").hidden = it.done || readOnly;
+$("d-plan").value = it.plan;
+$("d-plan-clear").hidden = !it.plan;
+$("d-plan-text").textContent = it.plan ? planLabel(it) : "日にちを決めると、ホームに「あと何日」が出ます。";
 var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
 $("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
 $("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
+}
+function setPlan(v) {
+var it = detailItem();
+if (!it || readOnly || it.done) return;
+v = String(v || "");
+if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+if (it.plan === v) return;
+patchLocal(it.id, { plan: v });
+enqueue({ fn: "saveItem", arg: { id: it.id, plan: v } });
+saveCache(); render(); renderDetail();
+if (v) { buzz(12); toast(planLabel(detailItem())); }
 }
 function openDetail(it) {
 detailId = it.id;
@@ -1928,6 +2007,9 @@ if (G && gMe()) gRender("");
 Array.prototype.forEach.call(TABS, function (t) { $("t-" + t).addEventListener("click", function () { setTab(t); }); });
 $("hm-hero").addEventListener("click", function () { setTab("gacha"); });
 $("jp-ok").addEventListener("click", function () { $("jp").hidden = true; });
+$("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
+$("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
+$("d-plan-clear").addEventListener("click", function () { setPlan(""); });
 $("pick-btn2").addEventListener("click", showPick);
 $("g-draw").addEventListener("click", gDraw);
 $("g-exchange").addEventListener("click", gExchange);

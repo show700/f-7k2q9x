@@ -642,12 +642,10 @@ function renderPages() {
 if (tab === "home") renderHome();
 if (tab === "mem") renderMem();
 }
-function kindNode(it) { var k = el("div", { class: "kind " + it.kind }, [el("i")]); k.appendChild(document.createTextNode(KIND_LABEL[it.kind])); return k; }
 function renderHome() {
 var me = myName(), d = new Date();
 $("hm-hi").textContent = me ? "こんにちは、" + me + "さん" : "こんにちは";
 var todo = items.filter(function (i) { return !i.done; }), done = items.filter(function (i) { return i.done; });
-var both = todo.filter(bothWant);
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
 $("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (fresh.length ? "・あたらしいことが" + fresh.length + "件" : "");
 var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
@@ -681,16 +679,8 @@ $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
 }
 var st = $("hm-stats"); st.textContent = "";
-[["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }], ["ふたりとも♥", both.length, "pk", function () { goList("todo", both.length > 0); }]].forEach(function (s) {
+[["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }]].forEach(function (s) {
 st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
-});
-var hb = $("hm-both"); hb.textContent = "";
-if (!both.length) hb.appendChild(el("p", { class: "hm-none", text: "ふたりともハートを押したものが、ここに並びます。" }));
-both.slice(0, 12).forEach(function (it) {
-var m = el("button", { type: "button", class: "mini", on: { click: function () { openDetail(it); } } }, [kindNode(it), el("b", { text: it.title })]);
-if (it.tags.length) m.appendChild(el("div", { class: "ctags" }, [el("span", { text: it.tags[0] })]));
-m.appendChild(el("span", { class: "hh", text: "♥♥" }));
-hb.appendChild(m);
 });
 var hn = $("hm-news"); hn.textContent = "";
 $("hm-news-h").hidden = !fresh.length;

@@ -139,14 +139,7 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .hm-stats button { flex: 1; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 10px 12px; }
 .hm-stats b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.25; }
 .hm-stats small { color: var(--muted); font-size: 11.5px; font-weight: 700; }
-.hm-stats .pk b { color: #E4476B; }
 .hm-h { margin: 22px 2px 10px; font-size: 15px; font-weight: 700; }
-.hm-scroll { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; scroll-snap-type: x proximity; }
-.hm-scroll::-webkit-scrollbar { display: none; }
-.mini { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; flex: none; width: 150px; min-height: 128px; text-align: left; border-radius: 22px; background: var(--card); border: 1.5px solid #FFC9D6; box-shadow: 0 0 0 2px #FFE3EA, 0 4px 0 var(--line); padding: 12px; position: relative; scroll-snap-align: start; color: var(--ink); }
-.mini b { display: block; font-size: 15px; line-height: 1.35; margin-top: 4px; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.mini .hh { position: absolute; right: 10px; bottom: 10px; background: #FFDFE7; color: #E4476B; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 700; padding: 2px 9px; }
-.hm-none { color: var(--muted); font-size: 13px; margin: 0 2px; }
 .nrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 10px 12px; margin-bottom: 8px; color: var(--ink); }
 .nrow .av { width: 36px; height: 36px; border-radius: 50%; background: #FFD9E2; color: #E4476B; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
 .nrow p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -542,8 +535,6 @@ body { font-size: 16px; }
 <div id="hm-plans"></div>
 <button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><em id="hm-hero-b"></em></button>
 <div class="hm-stats" id="hm-stats"></div>
-<h2 class="hm-h">ふたりとも行きたい</h2>
-<div class="hm-scroll" id="hm-both"></div>
 <h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
 <div id="hm-news"></div>
 <button type="button" class="hm-pick" id="pick-btn">どこ行く？<small>ランダムで1つ選ぶ ›</small></button>
@@ -1456,12 +1447,10 @@ function renderPages() {
 if (tab === "home") renderHome();
 if (tab === "mem") renderMem();
 }
-function kindNode(it) { var k = el("div", { class: "kind " + it.kind }, [el("i")]); k.appendChild(document.createTextNode(KIND_LABEL[it.kind])); return k; }
 function renderHome() {
 var me = myName(), d = new Date();
 $("hm-hi").textContent = me ? "こんにちは、" + me + "さん" : "こんにちは";
 var todo = items.filter(function (i) { return !i.done; }), done = items.filter(function (i) { return i.done; });
-var both = todo.filter(bothWant);
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
 $("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (fresh.length ? "・あたらしいことが" + fresh.length + "件" : "");
 var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
@@ -1495,16 +1484,8 @@ $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
 }
 var st = $("hm-stats"); st.textContent = "";
-[["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }], ["ふたりとも♥", both.length, "pk", function () { goList("todo", both.length > 0); }]].forEach(function (s) {
+[["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }]].forEach(function (s) {
 st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
-});
-var hb = $("hm-both"); hb.textContent = "";
-if (!both.length) hb.appendChild(el("p", { class: "hm-none", text: "ふたりともハートを押したものが、ここに並びます。" }));
-both.slice(0, 12).forEach(function (it) {
-var m = el("button", { type: "button", class: "mini", on: { click: function () { openDetail(it); } } }, [kindNode(it), el("b", { text: it.title })]);
-if (it.tags.length) m.appendChild(el("div", { class: "ctags" }, [el("span", { text: it.tags[0] })]));
-m.appendChild(el("span", { class: "hh", text: "♥♥" }));
-hb.appendChild(m);
 });
 var hn = $("hm-news"); hn.textContent = "";
 $("hm-news-h").hidden = !fresh.length;

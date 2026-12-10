@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the app's main screens with sample data, for looking at or for comparing two versions.
+"""Draws the app's screens with sample data, for looking at or for comparing two versions.
 
     python3 tools/screens.py out/after                 # screenshots of the current index.html
     python3 tools/screens.py out/before --page old.html
@@ -30,6 +30,15 @@ SCREENS = {
     "memory_detail": f'{G}("t-mem").click();document.querySelector(".ev").click()',
     "gacha": f'{G}("t-gacha").click()',
     "jackpot": f'{G}("jp").hidden=false',
+    "grid_done": f'{G}("t-list").click();{G}("opt-open").click();document.querySelector("#f-view [data-v=grid]").click();document.querySelector("#opt-view [data-close]").click();document.querySelector("#f-status [data-v=done]").click()',
+    "grid_search": f'{G}("t-list").click();{G}("opt-open").click();document.querySelector("#f-view [data-v=grid]").click();document.querySelector("#opt-view [data-close]").click();{G}("q-open").click();var q={G}("q");q.value="a";q.dispatchEvent(new Event("input"))',
+    "add_more": f'{G}("add-btn").click();{G}("i-more-btn").click()',
+    "edit_more": f'{G}("t-list").click();document.querySelector(".card").click();{G}("d-edit").click();var m={G}("i-more");if(m.hidden){G}("i-more-btn").click()',
+    "list_tag": f'{G}("t-list").click();var c=document.querySelectorAll("#f-tags .chip");c[c.length-1].click()',
+    "list_bottom": f'{G}("t-list").click();setTimeout(function(){{window.scrollTo(0,99999)}},100)',
+    "home_bottom": 'setTimeout(function(){window.scrollTo(0,99999)},100)',
+    "gacha_bottom": f'{G}("t-gacha").click();setTimeout(function(){{window.scrollTo(0,99999)}},100)',
+    "memories_bottom": f'{G}("t-mem").click();setTimeout(function(){{window.scrollTo(0,99999)}},100)',
     "who": "WHO",
     "lock": "LOCK",
 }

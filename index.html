@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Layout idea: one phone-width column. Sticky filter bar on top, a stack of soft cards,
 a single add button pinned to the bottom. The only loud thing is the red-orange
@@ -1857,7 +1857,20 @@ $("pick-btn").addEventListener("click", showPick);
 $("pick-again").addEventListener("click", showPick);
 $("f-sort").addEventListener("change", function () { sortBy = $("f-sort").value; render(); });
 window.addEventListener("popstate", function () { histPushed = false; closeSheet(); });
-if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {} }
+// A newer version fetched in the background is picked up the next time the app is brought back, never mid-task.
+var updateReady = false;
+if ("serviceWorker" in navigator) {
+try {
+navigator.serviceWorker.register("sw.js").catch(function () {});
+navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "futari-updated") updateReady = true; });
+} catch (e) {}
+}
+document.addEventListener("visibilitychange", function () {
+if (document.visibilityState !== "visible" || !updateReady) return;
+if (!$("backdrop").hidden || outbox.length || locked || $("q").value) return;
+updateReady = false;
+try { location.reload(); } catch (e) {}
+});
 $("i-undo").addEventListener("click", function () { undoDone(form.id); });
 $("r-undo").addEventListener("click", function () { undoDone(review.id); });
 $("i-more-btn").addEventListener("click", function () { setMore(true); });

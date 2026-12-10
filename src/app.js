@@ -76,6 +76,7 @@ id: id,
 title: str(d.title, 80) || "（なまえなし）",
 url: safeUrl(d.url),
 insta: safeUrl(d.insta),
+imgs: Array.isArray(d.imgs) ? d.imgs.filter(function (m) { return m && typeof m.id === "string" && m.id; }).slice(0, 4).map(function (m) { return { id: m.id, w: Number(m.w) || 0, h: Number(m.h) || 0 }; }) : [],
 kind: d.kind === "place" || d.kind === "do" ? d.kind : "food",
 tags: Array.isArray(d.tags) ? d.tags.filter(function (t) { return typeof t === "string" && t; }).slice(0, 12).map(function (t) { return t.slice(0, 12); }) : [],
 memo: str(d.memo, 300),
@@ -368,6 +369,7 @@ if (it.tags.length) body.appendChild(el("div", { class: "ctags" }, it.tags.map(f
 var byParts = [];
 if (it.by) byParts.push(it.by + " が追加");
 if (!sample && !it.done && it.want.length) byParts.push("♥ " + (both ? "ふたりとも" : it.want.join("・")));
+if (!sample && it.imgs.length) byParts.push("画像" + it.imgs.length);
 if (byParts.length) body.appendChild(el("div", { class: "by", text: byParts.join("　") }));
 if (!sample && unsent(it)) body.appendChild(el("div", { class: "by", text: stuck ? "未送信（つながると自動で送ります）" : "保存中…" }));
 card.appendChild(body);
@@ -763,6 +765,7 @@ w.setAttribute("aria-pressed", mine ? "true" : "false");
 w.textContent = ""; w.appendChild(svg(ICON_HEART));
 w.appendChild(document.createTextNode(both ? "ふたりとも行きたい！" : it.want.length ? it.want.join("・") + " が行きたい" : "行きたい！をつける"));
 $("d-plan-row").hidden = it.done || readOnly;
+renderThumbs(it);
 $("d-plan").value = it.plan;
 $("d-plan-clear").hidden = !it.plan;
 // The line under the date says plainly that it is saved, so there is no wondering whether to press something more.
@@ -802,6 +805,130 @@ if (!it.done && it.plan) lines.push(planDay(it) + " に行く予定");
 if (hasMap(it)) lines.push(findUrl(it));
 if (it.insta) lines.push(it.insta);
 return lines.join("\n");
+}
+// ---- pictures on a card (a reservation screen, a train time) ----
+// Stored on the server in pieces; fetched only when a card is opened, then kept on the phone.
+var imgMem = {}, IMG_MAX = 4;
+function imgDb() {
+return new Promise(function (res) {
+try {
+var rq = indexedDB.open("futari-img", 1);
+rq.onupgradeneeded = function () { rq.result.createObjectStore("img"); };
+rq.onsuccess = function () { res(rq.result); };
+rq.onerror = function () { res(null); };
+rq.onblocked = function () { res(null); };
+// If the phone's storage never answers, carry on without it rather than wait forever.
+setTimeout(function () { res(null); }, 1500);
+} catch (e) { res(null); }
+});
+}
+function imgStore(id, data) {
+imgMem[id] = data;
+imgDb().then(function (db) { if (db) try { var tx = db.transaction("img", "readwrite"); if (data) tx.objectStore("img").put(data, id); else tx.objectStore("img").delete(id); } catch (e) {} });
+}
+function imgLoad(id) {
+if (imgMem[id]) return Promise.resolve(imgMem[id]);
+return imgDb().then(function (db) {
+return new Promise(function (res) {
+if (!db) { res(null); return; }
+try { var g = db.transaction("img").objectStore("img").get(id); g.onsuccess = function () { res(g.result || null); }; g.onerror = function () { res(null); }; } catch (e) { res(null); }
+});
+}).then(function (hit) {
+if (hit) { imgMem[id] = hit; return hit; }
+return api("getImage", id).then(function (data) { imgStore(id, data); return data; });
+});
+}
+function renderThumbs(it) {
+var box = $("d-imgs"); box.textContent = "";
+$("d-imgs-row").hidden = readOnly && !it.imgs.length;
+$("d-imgs-label").textContent = "画像（" + it.imgs.length + " / " + IMG_MAX + "枚）";
+it.imgs.forEach(function (m, i) {
+var im = el("img", { alt: "", hidden: true });
+var b = el("button", { type: "button", class: "thumb", "aria-label": "画像" + (i + 1) + "を大きく見る", on: { click: function () { openViewer(it.id, i); } } }, [im]);
+box.appendChild(b);
+imgLoad(m.id).then(function (data) { if (data) { im.src = data; im.hidden = false; } }).catch(function () {});
+});
+if (!readOnly && it.imgs.length < IMG_MAX) {
+box.appendChild(el("button", { type: "button", class: "thumb-add", id: "img-add", on: { click: function () { $("img-file").value = ""; $("img-file").click(); } } }, [el("b", { text: "＋" }), document.createTextNode("画像を足す")]));
+}
+}
+// Cropping: the two handles are kept as fractions of the picture's height.
+var crop = { top: 0, bottom: 1, item: null, busy: false };
+function cropDraw() {
+$("crop-m1").style.top = "0"; $("crop-m1").style.height = (crop.top * 100) + "%";
+$("crop-m2").style.top = (crop.bottom * 100) + "%"; $("crop-m2").style.bottom = "0";
+$("crop-h1").style.top = (crop.top * 100) + "%"; $("crop-h2").style.top = (crop.bottom * 100) + "%";
+$("crop-save").textContent = crop.top < 0.005 && crop.bottom > 0.995 ? "このまま保存" : "この範囲で保存";
+}
+function openCrop(itemId, src) {
+crop.item = itemId; crop.top = 0; crop.bottom = 1; crop.busy = false;
+$("crop-img").src = src; $("crop-size").textContent = ""; $("crop-save").disabled = false;
+cropDraw(); $("crop").hidden = false;
+}
+function closeCrop() { $("crop").hidden = true; $("crop-img").removeAttribute("src"); crop.item = null; }
+// Shrinks hard and picks the smaller of WebP and JPEG.
+function shrink(img, top, bottom) {
+var sw = img.naturalWidth, sh = Math.max(1, Math.round(img.naturalHeight * (bottom - top))), sy = Math.round(img.naturalHeight * top);
+// Small on purpose: about 540px across keeps a booking screen readable at roughly a tenth of the usual size.
+var scale = Math.min(1, 540 / sw, 1400 / sh), w = Math.max(1, Math.round(sw * scale)), h = Math.max(1, Math.round(sh * scale));
+var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.imageSmoothingQuality = "high"; cx.drawImage(img, 0, sy, sw, sh, 0, 0, w, h);
+var best = cv.toDataURL("image/jpeg", 0.4), webp = "";
+try { webp = cv.toDataURL("image/webp", 0.25); } catch (e) {}
+if (webp.indexOf("data:image/webp") === 0 && webp.length < best.length) best = webp;
+return { data: best, w: w, h: h };
+}
+function saveImage(itemId, pic) {
+return api("addImage", { item: itemId, data: pic.data, w: pic.w, h: pic.h }).then(function (r) {
+imgStore(r.id, pic.data);
+patchLocal(itemId, { imgs: r.imgs });
+saveCache(); render();
+if (detailOpen() && detailId === itemId) renderDetail();
+toast("✓ 画像を保存しました（" + Math.max(1, Math.round(pic.data.length * 0.75 / 1024)) + "KB）");
+});
+}
+function cropSave() {
+if (crop.busy || !crop.item) return;
+var pic;
+try { pic = shrink($("crop-img"), crop.top, crop.bottom); } catch (e) { toast("この画像は読み込めませんでした"); return; }
+crop.busy = true; $("crop-save").disabled = true; $("crop-size").textContent = "保存中…";
+saveImage(crop.item, pic).then(closeCrop).catch(function (e) {
+crop.busy = false; $("crop-save").disabled = false;
+var m = String((e && e.message) || e);
+$("crop-size").textContent = /too many/.test(m) ? "このカードはもう4枚あります。" : /too large/.test(m) ? "画像が大きすぎます。範囲をせまくしてください。" : "保存できませんでした。電波のよいところでもう一度お試しください。";
+authFail(e);
+});
+}
+// Viewer
+var vw = { item: null, i: 0, sure: false };
+function viewItem() { return items.find(function (x) { return x.id === vw.item; }) || null; }
+function viewDraw() {
+var it = viewItem();
+if (!it || !it.imgs.length) { closeViewer(); return; }
+vw.i = Math.max(0, Math.min(vw.i, it.imgs.length - 1));
+vw.sure = false; $("vw-del").className = ""; $("vw-del").textContent = "消す"; $("vw-del").hidden = readOnly;
+$("vw-title").textContent = it.title; $("vw-count").textContent = (vw.i + 1) + " / " + it.imgs.length;
+$("vw-prev").disabled = vw.i === 0; $("vw-next").disabled = vw.i >= it.imgs.length - 1;
+$("vw-stage").className = "vw-stage";
+var want = it.imgs[vw.i].id, im = $("vw-img");
+im.removeAttribute("src");
+imgLoad(want).then(function (data) { var now = viewItem(); if (data && now && now.imgs[vw.i] && now.imgs[vw.i].id === want) im.src = data; }).catch(function () { toast("画像を読み込めませんでした"); });
+}
+function openViewer(itemId, i) { vw.item = itemId; vw.i = i; $("viewer").hidden = false; viewDraw(); }
+function closeViewer() { $("viewer").hidden = true; vw.item = null; }
+function viewDelete() {
+var it = viewItem();
+if (!it || readOnly) return;
+if (!vw.sure) { vw.sure = true; $("vw-del").className = "sure"; $("vw-del").textContent = "もう一度押すと消します"; return; }
+var id = it.imgs[vw.i].id, itemId = it.id;
+$("vw-del").disabled = true;
+api("removeImage", { item: itemId, id: id }).then(function (r) {
+imgStore(id, null);
+patchLocal(itemId, { imgs: r.imgs }); saveCache(); render();
+if (detailOpen() && detailId === itemId) renderDetail();
+toast("画像を消しました");
+viewDraw();
+}).catch(function (e) { if (!authFail(e)) toast("消せませんでした。電波のよいところでもう一度お試しください"); }).then(function () { $("vw-del").disabled = false; });
 }
 function openDetail(it) {
 detailId = it.id;
@@ -1126,6 +1253,8 @@ var lastBack = 0;
 function guard() { try { history.pushState({ guard: 1 }, ""); } catch (e) {} }
 function onBack() {
 if (!$("jp").hidden) { $("jp").hidden = true; return true; }
+if (!$("crop").hidden) { closeCrop(); return true; }
+if (!$("viewer").hidden) { closeViewer(); return true; }
 if (!$("backdrop").hidden) { if (!(!$("item-form").hidden && backToDetail())) closeSheet(); return true; }
 if (tab === "list" && !$("q-wrap").hidden) { $("q").value = ""; $("q-wrap").hidden = true; render(); return true; }
 if (tab === "list" && (newOnly || bothOnly)) { newOnly = false; bothOnly = false; render(); return true; }
@@ -1329,6 +1458,35 @@ if (G && gMe()) gRender("");
 Array.prototype.forEach.call(TABS, function (t) { $("t-" + t).addEventListener("click", function () { setTab(t); }); });
 $("hm-hero").addEventListener("click", function () { setTab("gacha"); });
 $("jp-ok").addEventListener("click", function () { $("jp").hidden = true; });
+$("img-file").addEventListener("change", function () {
+var f = $("img-file").files && $("img-file").files[0], it = detailItem();
+if (!f || !it) return;
+if (!/^image\//.test(f.type)) { toast("画像を選んでください"); return; }
+var rd = new FileReader();
+rd.onload = function () { openCrop(it.id, rd.result); };
+rd.onerror = function () { toast("この画像は読み込めませんでした"); };
+rd.readAsDataURL(f);
+});
+$("crop-cancel").addEventListener("click", closeCrop);
+$("crop-save").addEventListener("click", cropSave);
+["crop-h1", "crop-h2"].forEach(function (hid, n) {
+var h = $(hid);
+function move(e) {
+var box = $("crop-box").getBoundingClientRect();
+if (!box.height) return;
+var f = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+if (n === 0) crop.top = Math.min(f, crop.bottom - 0.08); else crop.bottom = Math.max(f, crop.top + 0.08);
+cropDraw();
+}
+h.addEventListener("pointerdown", function (e) { try { h.setPointerCapture(e.pointerId); } catch (err) {} h.dataset.on = "1"; e.preventDefault(); });
+h.addEventListener("pointermove", function (e) { if (h.dataset.on === "1") move(e); });
+["pointerup", "pointercancel"].forEach(function (t) { h.addEventListener(t, function () { h.dataset.on = ""; }); });
+});
+$("vw-close").addEventListener("click", closeViewer);
+$("vw-del").addEventListener("click", viewDelete);
+$("vw-prev").addEventListener("click", function () { vw.i--; viewDraw(); });
+$("vw-next").addEventListener("click", function () { vw.i++; viewDraw(); });
+$("vw-img").addEventListener("click", function () { $("vw-stage").className = $("vw-stage").className === "vw-stage" ? "vw-stage zoom" : "vw-stage"; });
 $("trash-open").addEventListener("click", function () { renderTrash(); openSheet("trash", "ごみ箱"); });
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });

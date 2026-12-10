@@ -29,7 +29,7 @@ const server=new Function(...names,gsrc+';return {doPost,listItems,saveItem};')(
 const P='CHANGE-ME';
 const fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,3));const out=server.doPost({postData:{contents:o.body}});return {ok:true,status:200,json:async()=>JSON.parse(out.t)}};
 function client(search){const els={},store={},win={};let vis='visible';const dh={};
-  const document={getElementById:id=>els[id]||(els[id]=Object.assign(mkEl(id),['backdrop','jp','q-wrap','lock','tip','news'].includes(id)?{hidden:true}:{})),createElement:t=>mkEl(t),createTextNode:t=>({text:t}),addEventListener(t,f){dh[t]=f},get visibilityState(){return vis}};
+  const document={getElementById:id=>els[id]||(els[id]=Object.assign(mkEl(id),['backdrop','jp','q-wrap','lock','tip','news','crop','viewer'].includes(id)?{hidden:true}:{})),createElement:t=>mkEl(t),createTextNode:t=>({text:t}),addEventListener(t,f){dh[t]=f},get visibilityState(){return vis}};
   const location={search:search||'',pathname:'/f/'};let replaced=null;
   let depth=0,left=false;const history={pushState(){depth++},replaceState(a,b,c){if(c!==undefined)replaced=c;location.search=''},back(){left=true}};
   const window={addEventListener(t,f){win[t]=f}};
@@ -241,6 +241,46 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   I.els['i-title'].value='うなぎ 川'; I.els['i-maps'].h.click();
   assert(/maps\/search\/\?api=1&query=/.test(I.els['i-maps'].href) && decodeURIComponent(I.els['i-maps'].href).endsWith('うなぎ 川'),'with a name typed it opens the map searching for that name');
   I.els['i-title'].value='';
+  // pictures on a card
+  const pid=rows().find(r=>r.title==='レモンのカフェ').id;
+  const big='data:image/jpeg;base64,'+'A'.repeat(100000);   // spans three cells on the sheet
+  const up=post('addImage',{item:pid,data:big,w:1080,h:1500});
+  assert(up.ok && up.result.imgs.length===1 && sheets.images.rows.filter(r=>r[0]===up.result.id).length===3,'a picture is stored in pieces on its own sheet');
+  assert(post('getImage',up.result.id).result===big,'and comes back exactly as it went in');
+  assert(rows().find(r=>r.id===pid).imgs[0].id===up.result.id,'the card remembers which pictures it has');
+  post('saveItem',{id:pid,memo:'窓ぎわの席'});
+  assert(rows().find(r=>r.id===pid).imgs.length===1,'editing the card keeps its pictures');
+  assert(post('saveItem',{id:pid,imgs:[]}).ok && rows().find(r=>r.id===pid).imgs.length===1,'a card edit cannot drop or forge pictures');
+  assert(post('addImage',{item:pid,data:'<script>',w:1,h:1}).error==='bad image' && post('addImage',{item:pid,data:'data:image/jpeg;base64,'+'A'.repeat(400000),w:1,h:1}).error==='image too large','things that are not small pictures are refused');
+  for(let k=0;k<3;k++) post('addImage',{item:pid,data:'data:image/webp;base64,QUJD',w:10,h:10});
+  assert(post('addImage',{item:pid,data:'data:image/webp;base64,QUJD',w:10,h:10}).error==='too many images','a fifth picture on one card is refused');
+  assert(JSON.parse(server.doPost({postData:{contents:JSON.stringify({fn:'getImage',arg:up.result.id,pass:'x'})}}).t).error==='bad pass','pictures are not handed out without the password');
+  // the phone
+  I.hide(); T+=120e3; I.show(); await sleep(60);
+  const pc=cards(I).find(c=>/レモンのカフェ/.test(txt(c)));
+  assert(/画像4/.test(txt(pc)),'the list card says how many pictures it has');
+  pc.h.click({target:{closest(){return null}}}); await sleep(40);
+  const th=I.els['d-imgs'].childNodes;
+  assert(th.length===4 && th.every(b=>b.className==='thumb') && th[0].childNodes[0].src===big && /4 \/ 4/.test(I.els['d-imgs-label'].textContent),'opening the card shows its pictures, and no add button once it is full');
+  th[1].h.click(); await sleep(20);
+  assert(I.els.viewer.hidden===false && I.els['vw-count'].textContent==='2 / 4' && I.els['vw-img'].src==='data:image/webp;base64,QUJD','tapping a picture opens it large');
+  I.els['vw-del'].h.click();
+  assert(/もう一度/.test(I.els['vw-del'].textContent) && rows().find(r=>r.id===pid).imgs.length===4,'deleting asks once more first');
+  I.els['vw-del'].h.click(); await sleep(60);
+  assert(rows().find(r=>r.id===pid).imgs.length===3 && I.els['vw-count'].textContent==='2 / 3' && I.els['d-imgs'].childNodes.length===4 && I.els['d-imgs'].childNodes[3].className==='thumb-add','after deleting one, three remain and the add button is back');
+  I.back();
+  assert(I.els.viewer.hidden===true && I.els.backdrop.hidden===false,'back closes the large picture and returns to the card');
+  // the picture viewer must not disturb the list/tile setting (they once shared a variable name)
+  I.back(); I.els['t-list'].h.click();
+  const gv={dataset:{v:'grid'}}; I.els['f-view'].h.click({target:{closest(){return gv}}});
+  assert(I.els.list.className==='list grid' && I.store['futari-view']==='grid','after using the viewer, switching to tiles still works');
+  const lv={dataset:{v:'list'}}; I.els['f-view'].h.click({target:{closest(){return lv}}});
+  assert(I.els.list.className==='list','and back to the list');
+  // cleanup when the card is finally purged
+  const imgRows=sheets.images.rows.length;
+  post('deleteItem',pid); T+=31*864e5; post('saveItem',{title:'そのあと',kind:'food'});
+  assert(imgRows>0 && sheets.images.rows.length===0,'when a trashed card is finally removed, its pictures go with it');
+  T-=31*864e5;
   // jackpot
   const E=client(); E.store['futari-pass']=P; E.store['futari-me']='たろう';
   E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);

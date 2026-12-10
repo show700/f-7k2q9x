@@ -212,6 +212,11 @@
 <div class="urlrow"><input type="date" id="d-plan"><button type="button" id="d-plan-clear">けす</button></div>
 <p class="hint" id="d-plan-text"></p>
 </div>
+<div class="field d-imgs" id="d-imgs-row">
+<span class="lbl" id="d-imgs-label">画像</span>
+<div class="thumbs" id="d-imgs"></div>
+<input type="file" id="img-file" accept="image/*" hidden>
+</div>
 <div class="btns"><a class="primary" id="d-link" target="_blank" rel="noopener noreferrer"></a></div>
 <div class="btns d-share">
 <a class="secondary grow insta" id="d-insta" target="_blank" rel="noopener noreferrer" hidden>Instagramでみる</a>
@@ -273,6 +278,21 @@
 <p class="err" id="who-err" role="alert"></p>
 </div>
 </div>
+</div>
+<div class="crop" id="crop" hidden role="dialog" aria-modal="true" aria-label="使う部分を決める">
+<h3>使う部分を決める</h3>
+<p>上下のつまみを動かして、要るところだけ残せます。名前や電話番号は外しておくと安心です。</p>
+<div class="crop-stage"><div class="crop-box" id="crop-box"><img id="crop-img" alt="">
+<div class="crop-mask" id="crop-m1"></div><div class="crop-mask" id="crop-m2"></div>
+<div class="crop-h" id="crop-h1" role="slider" aria-label="上の端" tabindex="0"></div><div class="crop-h" id="crop-h2" role="slider" aria-label="下の端" tabindex="0"></div>
+</div></div>
+<p class="crop-size" id="crop-size"></p>
+<div class="crop-btns"><button type="button" id="crop-cancel">やめる</button><button type="button" class="go" id="crop-save">この範囲で保存</button></div>
+</div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="画像を見る">
+<div class="vw-top"><button type="button" id="vw-close" aria-label="とじる">×</button><b id="vw-title"></b><button type="button" id="vw-del">消す</button></div>
+<div class="vw-stage" id="vw-stage"><img id="vw-img" alt=""></div>
+<div class="vw-nav"><button type="button" id="vw-prev" aria-label="前の画像">‹</button><span id="vw-count"></span><button type="button" id="vw-next" aria-label="次の画像">›</button></div>
 </div>
 <div class="jp" id="jp" hidden role="dialog" aria-modal="true" aria-label="大当たり">
 <div class="jp-rays" aria-hidden="true"></div>

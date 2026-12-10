@@ -103,7 +103,7 @@ function backup_() {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     [SHEET, G_SHEET].forEach(function (name) {
       var sh = ss.getSheetByName(name);
-      if (!sh) return;
+      if (!sh || ss.getSheetByName('控え_' + name + '_' + day)) return;
       var copy = sh.copyTo(ss);
       copy.setName('控え_' + name + '_' + day);
       copy.hideSheet();
@@ -111,9 +111,18 @@ function backup_() {
     var olds = ss.getSheets().filter(function (s) { return /^控え_/.test(s.getName()); })
       .sort(function (a, b) { return a.getName().slice(-10) < b.getName().slice(-10) ? -1 : 1; });
     while (olds.length > 28) ss.deleteSheet(olds.shift());
+  } catch (e) {}
+  // 控えづくりでつまずいても、ごみ箱の片づけは止めない
+  try {
     var sh2 = sheet_(), rows = rows_(sh2), limit = Date.now() - 30 * 864e5;
     for (var i = rows.length - 1; i >= 0; i--) {
-      try { var d = JSON.parse(rows[i][4]); if (d.deleted && d.deleted < limit) sh2.deleteRow(i + 2); } catch (e) {}
+      try {
+        var d = JSON.parse(rows[i][4]);
+        if (d.deleted && d.deleted < limit) {
+          (d.imgs || []).forEach(function (m) { dropImage_(m.id); });
+          sh2.deleteRow(i + 2);
+        }
+      } catch (e) {}
     }
   } catch (e) {}
 }
@@ -209,6 +218,93 @@ function deleteItem(id, pass) {
 /* ---------- ガチャ（1日1回・名前ごと。結果はこのシートの「gacha」に残る） ---------- */
 var G_SHEET = 'gacha';
 var G_HEAD = ['id', '日時', 'なまえ', '種類', '値', 'おねがい', '使った日時'];
+
+/* ---------- カードに付ける画像（スプレッドシートの中に、文字のかたまりに分けて置く） ---------- */
+var I_SHEET = 'images';
+var I_HEAD = ['id', 'カード', '順番', 'data', '日時'];
+var I_CHUNK = 45000;      // 1マスに入れる文字数（上限5万の手前）
+var I_MAX_CHARS = 400000; // 1枚の上限（縮小後の画像でおよそ300KB）
+var I_MAX_PER_ITEM = 4;
+
+function isheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(I_SHEET);
+  if (!sh) sh = ss.insertSheet(I_SHEET);
+  if (sh.getLastRow() === 0) { sh.appendRow(I_HEAD); sh.setFrozenRows(1); }
+  return sh;
+}
+
+function irows_(sh) {
+  var n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, I_HEAD.length).getValues() : [];
+}
+
+/** 画像1枚ぶんの行をすべて消す（下から消して行番号のずれを避ける） */
+function dropImage_(id) {
+  var sh = isheet_(), rows = irows_(sh);
+  for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === String(id)) sh.deleteRow(i + 2);
+}
+
+/** カードの行を探して {row, d} を返す。なければ null */
+function findItem_(sh, id) {
+  var rows = rows_(sh);
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(id)) return { row: i + 2, d: JSON.parse(rows[i][4]) };
+  }
+  return null;
+}
+
+function addImage(p, pass) {
+  check_(pass);
+  if (!p || typeof p !== 'object' || typeof p.data !== 'string') throw new Error('bad request');
+  if (!/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(p.data)) throw new Error('bad image');
+  if (p.data.length > I_MAX_CHARS) throw new Error('image too large');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    backup_();
+    var sh = sheet_(), hit = findItem_(sh, p.item);
+    if (!hit || hit.d.deleted) throw new Error('not found');
+    var imgs = Array.isArray(hit.d.imgs) ? hit.d.imgs : [];
+    if (imgs.length >= I_MAX_PER_ITEM) throw new Error('too many images');
+    var id = Utilities.getUuid(), ish = isheet_(), now = new Date();
+    for (var i = 0, seq = 0; i < p.data.length; i += I_CHUNK, seq++) {
+      ish.appendRow([id, String(p.item), seq, p.data.substr(i, I_CHUNK), now]);
+    }
+    imgs.push({ id: id, w: Math.round(Number(p.w)) || 0, h: Math.round(Number(p.h)) || 0 });
+    hit.d.imgs = imgs;
+    sh.getRange(hit.row, 1, 1, HEAD.length).setValues([row_(String(p.item), hit.d)]);
+    return { id: id, imgs: imgs };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getImage(id, pass) {
+  check_(pass);
+  var parts = irows_(isheet_()).filter(function (r) { return String(r[0]) === String(id); })
+    .sort(function (a, b) { return a[2] - b[2]; });
+  if (!parts.length) throw new Error('not found');
+  return parts.map(function (r) { return String(r[3]); }).join('');
+}
+
+function removeImage(p, pass) {
+  check_(pass);
+  if (!p || typeof p !== 'object') throw new Error('bad request');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = sheet_(), hit = findItem_(sh, p.item);
+    if (!hit) throw new Error('not found');
+    var imgs = (Array.isArray(hit.d.imgs) ? hit.d.imgs : []).filter(function (m) { return m.id !== p.id; });
+    dropImage_(p.id);
+    hit.d.imgs = imgs;
+    sh.getRange(hit.row, 1, 1, HEAD.length).setValues([row_(String(p.item), hit.d)]);
+    return { imgs: imgs };
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 function gsheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -354,7 +450,8 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     var api = { listItems: listItems, saveItem: saveItem, deleteItem: deleteItem, fetchTitle: fetchTitle, checkPass: checkPass,
-      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket };
+      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket,
+      addImage: addImage, getImage: getImage, removeImage: removeImage };
     if (!req || typeof req.fn !== 'string' || !Object.prototype.hasOwnProperty.call(api, req.fn)) throw new Error('bad request');
     out = { ok: true, result: api[req.fn](req.arg === undefined ? null : req.arg, req.pass) };
   } catch (err) {

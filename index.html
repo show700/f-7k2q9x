@@ -18,13 +18,13 @@
 <style>
 /* Layout idea: one phone-width column. Sticky filter bar on top, a stack of soft cards,
 a single add button pinned to the bottom. The only loud thing is the red-orange
-"いった！" stamp that lands on a card when a wish is done. Single light theme by choice. */
+"行った！" stamp that lands on a card when a wish is done. Single light theme by choice. */
 :root {
 color-scheme: light;
 --paper: #FFF4E8;
 --card: #FFFFFF;
 --ink: #4B352A;
---muted: #9B8272;
+--muted: #7A6455;
 --line: #F4DFCB;
 --apricot: #FFB57A;
 --apricot-soft: #FFE3C8;
@@ -86,7 +86,7 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 .page { animation: pgin .24s ease both; }
 @keyframes pgin { from { transform: translateY(10px); } }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: flex-start; justify-content: center; height: calc(78px + env(safe-area-inset-bottom)); padding: 8px 6px env(safe-area-inset-bottom); background: var(--card); border-top: 1.5px solid var(--line); border-radius: 24px 24px 0 0; box-shadow: 0 -6px 18px rgba(75,53,42,.07); }
-.tabbar > button { position: relative; flex: 1; max-width: 110px; border: 0; background: transparent; color: #C7B3A4; font-size: 11.5px; font-weight: 700; padding: 4px 0 6px; min-height: 56px; }
+.tabbar > button { position: relative; flex: 1; max-width: 110px; border: 0; background: transparent; color: #A08A7B; font-size: 11.5px; font-weight: 700; padding: 4px 0 6px; min-height: 56px; }
 .tabbar > button svg { display: block; margin: 0 auto 3px; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.2,1.6,.4,1); }
 .tabbar > button[aria-current="page"] { color: var(--stamp); }
 .tabbar > button[aria-current="page"] svg { fill: var(--apricot-soft); transform: translateY(-2px) scale(1.12); }
@@ -129,6 +129,15 @@ padding: 6px 10px; text-align: center; min-width: 58px; line-height: 1.2;
 @keyframes okpop { from { transform: scale(.9); } }
 @keyframes okglow { 0% { border-color: #2F7A5C; box-shadow: 0 0 0 4px rgba(47,122,92,.3); background: #E9F7EF; } 100% { box-shadow: 0 0 0 0 rgba(47,122,92,0); } }
 .d-close { background: transparent; border-style: dashed; color: var(--muted); }
+.net { position: fixed; left: 50%; top: 6px; z-index: 26; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 5px 14px; font-size: 12px; font-weight: 700; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+#trash-view { display: flex; flex-direction: column; gap: 12px; }
+#trash-view[hidden] { display: none; }
+.trow { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+.trow p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.trow p small { display: block; color: var(--muted); font-size: 11.5px; }
+.trow button { flex: none; border: 0; background: var(--apricot-soft); border-radius: var(--r-pill); font-weight: 700; font-size: 13.5px; padding: 8px 16px; min-height: 44px; }
+#who-view .chip { font-size: 17px; padding: 16px 22px; min-height: 56px; font-weight: 700; }
+#who-view .pick { justify-content: center; gap: 12px; }
 .d-plan input { flex: 1; min-width: 0; min-height: 48px; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 12px; font-size: 16px; }
 .hm-stats { display: flex; gap: 10px; margin-top: 14px; }
 .hm-stats button { flex: 1; text-align: left; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 10px 12px; }
@@ -611,7 +620,7 @@ body { font-size: 16px; }
 <div class="row2">
 <div class="stat" id="f-status" role="group" aria-label="行ったかどうかでしぼる">
 <button type="button" data-v="todo" aria-pressed="true">これから<b id="n-todo">0</b></button>
-<button type="button" data-v="done" aria-pressed="false">いった<b id="n-done">0</b></button>
+<button type="button" data-v="done" aria-pressed="false">行った<b id="n-done">0</b></button>
 </div>
 <div class="tags-scroll" id="f-tags" role="group" aria-label="タグでしぼる"></div>
 </div>
@@ -623,6 +632,7 @@ body { font-size: 16px; }
 </div>
 </div>
 <div class="ptr" id="ptr" hidden></div>
+<div class="net" id="net" hidden role="status"></div>
 <p class="search-info" id="q-info" hidden></p>
 <p class="notice" id="notice" hidden></p>
 <button type="button" class="news" id="news" hidden><b id="news-text"></b><small id="news-act"></small></button>
@@ -765,7 +775,13 @@ body { font-size: 16px; }
 </div>
 </div>
 </div>
+<button type="button" class="secondary" id="trash-open">ごみ箱</button>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
+</div>
+<div id="trash-view" hidden>
+<p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>
+<div id="trash-list"></div>
+<div class="btns"><button type="button" class="secondary grow" data-close>とじる</button></div>
 </div>
 <div id="pick-view" hidden>
 <div>
@@ -780,7 +796,7 @@ body { font-size: 16px; }
 </div>
 </div>
 <div id="who-view" hidden>
-<p class="hint">ガチャのスタンプと券は名前ごとにたまります。あなたの名前を選んでください。</p>
+<p class="hint">ハート・新着・ガチャは名前ごとに記録されます。自分の名前を押してください。</p>
 <div class="pick" id="who-list"></div>
 <div class="newtag" id="who-new">
 <input type="text" id="who-name" maxlength="10" placeholder="なまえを登録" autocomplete="off" aria-label="なまえを登録">
@@ -896,6 +912,7 @@ rating: typeof d.rating === "number" ? Math.max(0, Math.min(5, Math.round(d.rati
 comment: str(d.comment, 400),
 by: str(d.by, 10),
 yomi: str(d.yomi, 80),
+deleted: typeof d.deleted === "number" && d.deleted > 0 ? d.deleted : 0,
 plan: /^\d{4}-\d{2}-\d{2}$/.test(d.plan) ? d.plan : "",
 createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
 want: Array.isArray(d.want) ? d.want.filter(function (n, i, a) { return typeof n === "string" && n && a.indexOf(n) === i; }).slice(0, 4).map(function (n) { return n.slice(0, 10); }) : [],
@@ -1189,7 +1206,7 @@ if (byParts.length) body.appendChild(el("div", { class: "by", text: byParts.join
 if (!sample && unsent(it)) body.appendChild(el("div", { class: "by", text: stuck ? "未送信（つながると自動で送ります）" : "保存中…" }));
 card.appendChild(body);
 if (it.done) {
-card.appendChild(el("div", { class: "stamp", text: it.kind === "do" ? "やった！" : "いった！", "aria-hidden": "true" }));
+card.appendChild(el("div", { class: "stamp", text: it.kind === "do" ? "やった！" : "行った！", "aria-hidden": "true" }));
 if (it.rating || it.comment || it.doneAt) {
 var rv = el("div", { class: "review" });
 if (it.rating) rv.appendChild(starsNode(it.rating));
@@ -1225,6 +1242,8 @@ if (!readOnly && !isTmp(it)) addSwipe(card, it);
 return card;
 }
 function render() {
+netShow();
+$("trash-open").textContent = "ごみ箱（" + trash.length + "）";
 $("n-todo").textContent = items.filter(function (i) { return !i.done; }).length;
 $("n-done").textContent = items.filter(function (i) { return i.done; }).length;
 setSeg("f-kind", filter.kind);
@@ -1307,6 +1326,7 @@ $("review-form").hidden = which !== "review";
 $("pick-view").hidden = which !== "pick";
 $("who-view").hidden = which !== "who";
 $("detail-view").hidden = which !== "detail";
+$("trash-view").hidden = which !== "trash";
 $("opt-view").hidden = which !== "opt";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
@@ -1493,7 +1513,7 @@ $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
 }
 var st = $("hm-stats"); st.textContent = "";
-[["これから", todo.length, "", function () { goList("todo"); }], ["いった", done.length, "", function () { goList("done"); }], ["ふたりとも♥", both.length, "pk", function () { goList("todo", both.length > 0); }]].forEach(function (s) {
+[["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }], ["ふたりとも♥", both.length, "pk", function () { goList("todo", both.length > 0); }]].forEach(function (s) {
 st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
 });
 var hb = $("hm-both"); hb.textContent = "";
@@ -1650,6 +1670,7 @@ patchLocal(id, data);
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, data) });
 } else {
 createLocal(data);
+toast("✓ リストに入れました");
 bothOnly = false; $("q").value = ""; $("q-wrap").hidden = true;
 if (tab !== "list") setTab("list");
 if (filter.status === "done") filter.status = "todo";
@@ -1666,6 +1687,7 @@ var before = items.find(function (x) { return x.id === id; });
 if (before && (before.rating !== p.rating || before.comment !== p.comment) && (p.rating || p.comment)) { p.reviewBy = myName(); p.reviewAt = Date.now(); }
 if (patchLocal(id, p)) enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
+if (p.reviewAt) toast("✓ 感想をのこしました");
 }
 function undoDone(id) {
 var p = { done: false, doneAt: 0, doneBy: "" };
@@ -1673,17 +1695,45 @@ if (!patchLocal(id, p)) return;
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
 }
+// Deleting only moves a card to the trash; it stays recoverable for 30 days.
+var trash = [];
 function removeItem(id) {
 var old = items.find(function (x) { return x.id === id; });
 if (!old) return;
 items = items.filter(function (x) { return x.id !== id; });
+trash.unshift(normalize(id, Object.assign({}, old, { deleted: Date.now() })));
 enqueue({ fn: "deleteItem", arg: id });
 saveCache(); render();
-toast("カードを消しました", function () {
-var data = Object.assign({}, old);
-delete data.id;
-createLocal(data); saveCache(); render();
+toast("ごみ箱に入れました（30日間もどせます）", function () { restoreItem(id); });
+}
+function restoreItem(id) {
+var t = trash.find(function (x) { return x.id === id; });
+if (!t) return;
+trash = trash.filter(function (x) { return x.id !== id; });
+items.push(normalize(id, Object.assign({}, t, { deleted: 0 })));
+enqueue({ fn: "saveItem", arg: { id: id, deleted: 0 } });
+saveCache(); render();
+if (!$("backdrop").hidden && !$("trash-view").hidden) renderTrash();
+toast("リストにもどしました");
+}
+function renderTrash() {
+var box = $("trash-list"); box.textContent = "";
+if (!trash.length) { box.appendChild(el("p", { class: "hint", text: "ごみ箱は空です。" })); return; }
+trash.slice().sort(function (a, b) { return b.deleted - a.deleted; }).forEach(function (it) {
+var left = Math.max(0, 30 - Math.floor((Date.now() - it.deleted) / 864e5));
+var p = el("p", { text: it.title });
+p.appendChild(el("small", { text: KIND_LABEL[it.kind] + "・あと" + left + "日で消えます" }));
+box.appendChild(el("div", { class: "trow" }, [p, el("button", { type: "button", text: "もどす", disabled: readOnly, on: { click: function () { restoreItem(it.id); } } })]));
 });
+}
+// ---- connection status, visible on every tab ----
+function netShow() {
+var off = false;
+try { off = navigator.onLine === false; } catch (e) {}
+var n = outbox.length;
+var text = off ? "オフライン" + (n ? "・送信待ち " + n + "件" : "（見ることはできます）") : stuck && n ? "送信待ち " + n + "件・つながると自動で送ります" : "";
+$("net").textContent = text;
+$("net").hidden = !text;
 }
 function deleteItem() {
 var id = form.id;
@@ -1717,7 +1767,7 @@ if (horiz) swiped = Date.now();
 reset();
 if (!go) return;
 if (!right) { removeItem(it.id); return; }
-if (!it.done) { setDone(it); toast("「いった」にしました", function () { undoDone(it.id); }); }
+if (!it.done) { setDone(it); toast("✓「行った！」にしました", function () { undoDone(it.id); }); }
 });
 card.addEventListener("pointercancel", function (e) { if (e.pointerId === pid) reset(); });
 }
@@ -1945,6 +1995,7 @@ async function gLoad() {
 if (!gas || locked) return;
 try { G = await api("gachaState"); } catch (e) { if (authFail(e)) return; }
 gBar();
+askWho();
 }
 // The last known gacha state is kept on the phone so the home card appears at once; the server still decides every draw.
 function gDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
@@ -1969,7 +2020,7 @@ function openWho() {
 var box = $("who-list");
 box.textContent = "";
 G.members.forEach(function (m) {
-box.appendChild(el("button", { type: "button", class: "chip", text: m, on: { click: function () { setMe(m); openGacha(); } } }));
+box.appendChild(el("button", { type: "button", class: "chip", text: m, on: { click: function () { setMe(m); afterWho(); } } }));
 });
 $("who-new").hidden = G.members.length >= 2;
 $("who-name").value = "";
@@ -1983,7 +2034,7 @@ $("who-add").disabled = true;
 try {
 G = await api("joinMember", n);
 setMe(G.members.indexOf(n) >= 0 ? n : G.members[G.members.length - 1]);
-openGacha();
+afterWho();
 } catch (e) {
 if (/members full/.test(String((e && e.message) || e))) { $("who-err").textContent = "もう2人登録されています。上の名前から選んでください。"; gLoad(); }
 else gErr(e);
@@ -2038,6 +2089,19 @@ ob.appendChild(el("p", { class: "hint", text: (q.drawnToday ? "今日は「" + g
 q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt || a.at); }).slice(0, 6).forEach(function (t) { ob.appendChild(ticketNode(t, false)); });
 }
 function openGacha() { closeSheet(); setTab("gacha"); }
+// Who is holding this phone is asked once, right after the first unlock, with a button per person.
+var whoAsked = false;
+function askWho() {
+if (whoAsked || locked || readOnly || !G || gMe() || sharedIn || !$("backdrop").hidden) return;
+whoAsked = true;
+openWho();
+}
+function afterWho() {
+closeSheet();
+toast(myName() + "さんで使います");
+render();
+if (tab === "gacha") gachaPage();
+}
 async function gDraw() {
 if (gBusy) return;
 gBusy = true;
@@ -2079,6 +2143,7 @@ if (G && gMe()) gRender("");
 Array.prototype.forEach.call(TABS, function (t) { $("t-" + t).addEventListener("click", function () { setTab(t); }); });
 $("hm-hero").addEventListener("click", function () { setTab("gacha"); });
 $("jp-ok").addEventListener("click", function () { $("jp").hidden = true; });
+$("trash-open").addEventListener("click", function () { renderTrash(); openSheet("trash", "ごみ箱"); });
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
@@ -2091,9 +2156,11 @@ $("g-switch").addEventListener("click", openWho);
 async function refresh() {
 var seq = writeSeq;
 try {
-var rows = await api("listItems");
+var rows = await api("listItems", "all");
 if (seq !== writeSeq || outbox.length) return;
-items = (rows || []).map(function (r) { return normalize(r.id, r); });
+var all = (rows || []).map(function (r) { return normalize(r.id, r); });
+items = all.filter(function (x) { return !x.deleted; });
+trash = all.filter(function (x) { return x.deleted; });
 loaded = true; saveCache(); notice(""); render();
 } catch (e) {
 if (authFail(e)) return;
@@ -2130,7 +2197,8 @@ if (hiddenAt && Date.now() - hiddenAt > 60000 && !newOnly) { seenAt = hiddenAt; 
 if (gas) { sync(); gLoad(); }
 });
 window.addEventListener("pagehide", markSeen);
-window.addEventListener("online", sync);
+window.addEventListener("online", function () { netShow(); sync(); });
+window.addEventListener("offline", netShow);
 })();
 </script>
 </body>

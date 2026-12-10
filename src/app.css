@@ -99,6 +99,8 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 @keyframes okpop { from { transform: scale(.9); } }
 @keyframes okglow { 0% { border-color: #2F7A5C; box-shadow: 0 0 0 4px rgba(47,122,92,.3); background: #E9F7EF; } 100% { box-shadow: 0 0 0 0 rgba(47,122,92,0); } }
 .d-close { background: transparent; border-style: dashed; color: var(--muted); }
+.d-share a { text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.d-share .line { background: #E7F8EC; border-color: #BFE9CC; color: #1E7B3C; }
 .net { position: fixed; left: 50%; top: 6px; z-index: 26; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 5px 14px; font-size: 12px; font-weight: 700; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #trash-view { display: flex; flex-direction: column; gap: 12px; }
 #trash-view[hidden] { display: none; }

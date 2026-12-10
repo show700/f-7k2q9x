@@ -126,6 +126,8 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   const pan=cards(A).find(c=>/パン屋/.test(txt(c)));
   pan.h.click({target:{closest(){return null}}});
   assert(A.els['detail-view'].hidden===false && A.els['d-name'].textContent==='パン屋' && A.els['item-form'].hidden===true,'tapping a card opens the read-only detail, not the editor');
+  const sent=decodeURIComponent((A.els['d-line'].href||'').split('text=')[1]||'');
+  assert(/^https:\/\/line\.me\/R\/share\?text=/.test(A.els['d-line'].href) && /ここ行かない？\nパン屋\nhttps:\/\/www\.google\.com\/maps\/search/.test(sent) && A.els['d-share'].hidden===true,'detail offers a LINE link carrying an invitation, the name and a map link: '+sent.replace(/\n/g,' / ').slice(0,60));
   A.els['d-want'].h.click(); await sleep(40);
   assert(rows().find(r=>r.title==='パン屋').want.join()==='たろう' && /たろう が行きたい/.test(txt(A.els['d-want'])),'heart works from the detail sheet');
   A.els['d-edit'].h.click();

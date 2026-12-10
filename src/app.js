@@ -773,6 +773,9 @@ pt.textContent = it.plan ? "✓ " + planDay(it) + " に決まっています（"
 $("d-plan").className = it.plan && planJust === it.id ? "flash" : "";
 planJust = null;
 var a = $("d-link"); a.href = findUrl(it); a.textContent = findLabel(it);
+$("d-line").href = "https://line.me/R/share?text=" + encodeURIComponent(shareText(it));
+var canShare = false; try { canShare = typeof navigator.share === "function"; } catch (e) {}
+$("d-share").hidden = !canShare;
 $("d-check").hidden = readOnly; $("d-edit").hidden = readOnly;
 $("d-check").textContent = it.done ? "感想を書きなおす" : it.kind === "do" ? "やった！にする" : "行った！にする";
 }
@@ -791,6 +794,13 @@ saveCache(); render(); renderDetail();
 if (quiet) { toast(prev ? "元の日にちに戻しました" : "日にちを消しました"); return; }
 buzz(12);
 toast(v ? "✓ 行く日を " + planDay(detailItem()) + " に決めました" : "行く日を消しました", function () { if (detailId !== id) detailId = id; setPlan(prev, true); });
+}
+// What gets sent to the other person: an invitation, the name, the planned day if any, and a link that opens a map.
+function shareText(it) {
+var lines = [it.done ? (it.kind === "do" ? "これやったね！" : "ここ行ったね！") : (it.kind === "do" ? "これやらない？" : "ここ行かない？"), it.title];
+if (!it.done && it.plan) lines.push(planDay(it) + " に行く予定");
+lines.push(findUrl(it));
+return lines.join("\n");
 }
 function openDetail(it) {
 detailId = it.id;
@@ -1305,6 +1315,11 @@ $("trash-open").addEventListener("click", function () { renderTrash(); openSheet
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
+$("d-share").addEventListener("click", function () {
+var it = detailItem();
+if (!it) return;
+try { navigator.share({ text: shareText(it) }).catch(function () {}); } catch (e) {}
+});
 $("pick-btn2").addEventListener("click", showPick);
 $("g-draw").addEventListener("click", gDraw);
 $("g-exchange").addEventListener("click", gExchange);

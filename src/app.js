@@ -440,18 +440,24 @@ var tags = usedTags();
 if (filter.kind !== "all") PRESETS[filter.kind].forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });
 tags.sort(function (a, b) { return (counts[b] || 0) - (counts[a] || 0); });
 if (filter.tag && tags.indexOf(filter.tag) < 0) filter.tag = null;
-var tagRow = $("f-tags");
-tagRow.textContent = "";
+var tagRow = $("f-tags"), bothBox = $("f-both");
+tagRow.textContent = ""; bothBox.textContent = "";
+// The second row is only about state (to go / went / both want). Tags live behind one button that says which is chosen.
+var tb = $("f-tag-btn");
+tb.hidden = !tags.length;
+tb.textContent = filter.tag ? "#" + filter.tag : "タグ";
+tb.setAttribute("aria-pressed", filter.tag ? "true" : "false");
+$("f-tag-clear").hidden = !filter.tag;
 var nBoth = items.filter(function (it) { return !it.done && bothWant(it); }).length;
 if (!nBoth) bothOnly = false;
-if (nBoth) tagRow.appendChild(el("button", {
+if (nBoth) bothBox.appendChild(el("button", {
 type: "button", class: "chip", "aria-pressed": bothOnly ? "true" : "false",
 on: { click: function () { bothOnly = !bothOnly; render(); } }
 }, [svg(ICON_HEART_S), document.createTextNode("ふたりとも " + nBoth)]));
 tags.forEach(function (t) {
 tagRow.appendChild(el("button", {
 type: "button", class: "chip" + (counts[t] ? "" : " zero"), text: counts[t] ? t + " " + counts[t] : t, "aria-pressed": filter.tag === t ? "true" : "false",
-on: { click: function () { filter.tag = filter.tag === t ? null : t; render(); } }
+on: { click: function () { filter.tag = filter.tag === t ? null : t; render(); if (!$("tag-view").hidden) closeSheet(); } }
 }));
 });
 var nAdd = 0, nDone = 0, nRev = 0, who = [];
@@ -511,6 +517,8 @@ $("opt-view").hidden = which !== "opt";
 $("info-view").hidden = which !== "info";
 $("day-view").hidden = which !== "day";
 $("feed-view").hidden = which !== "feed";
+$("tag-view").hidden = which !== "tag";
+$("ann-view").hidden = which !== "ann";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
@@ -749,6 +757,7 @@ hero.className = "hero" + (can ? "" : " drawn");
 $("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
 $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / " + gNeed() + "・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
+renderDays();
 var pt = pairText();
 $("hm-hero-p").textContent = pt; $("hm-hero-p").hidden = !pt;
 }
@@ -823,7 +832,8 @@ grid.textContent = "";
 var lead = new Date(cal.y, cal.m, 1).getDay(), n = new Date(cal.y, cal.m + 1, 0).getDate();
 for (var b = 0; b < lead; b++) grid.appendChild(el("span", { class: "cd off" }));
 for (var d = 1; d <= n; d++) (function (key, d) {
-var e = map[key], dots = el("span", { class: "cdots" });
+var e = map[key], dots = el("span", { class: "cdots" }), ann = daysOn(key);
+if (ann.length) dots.appendChild(el("s", { class: "a" }));
 if (e) {
 e.plan.slice(0, 3).forEach(function () { dots.appendChild(el("s")); });
 e.done.slice(0, 3 - Math.min(3, e.plan.length)).forEach(function () { dots.appendChild(el("s", { class: "d" })); });
@@ -841,12 +851,17 @@ var diff = Math.round((sd.getTime() - new Date(now.getFullYear(), now.getMonth()
 $("cal-day-h").textContent = (sd.getMonth() + 1) + "月" + sd.getDate() + "日（" + "日月火水木金土".charAt(sd.getDay()) + "）" + (diff === 0 ? "・今日" : diff > 0 ? "・あと" + diff + "日" : "");
 var box = $("cal-day"), day = map[cal.sel] || { plan: [], done: [] };
 box.textContent = "";
+daysOn(cal.sel).forEach(function (a) {
+var yrs = Number(cal.sel.slice(0, 4)) - Number(a.date.slice(0, 4)), pp = el("p", { text: dayLabel(a, yrs) });
+pp.appendChild(el("small", { text: "記念日" + (a.yearly ? "・毎年" : "") }));
+box.appendChild(el("button", { type: "button", class: "nrow day", on: { click: openAnn } }, [el("span", { class: "av a", text: "祝" }), pp]));
+});
 day.plan.concat(day.done).forEach(function (it) {
 var pp = el("p", { text: it.title });
 pp.appendChild(el("small", { text: it.done ? "行った" + (it.rating ? " " + "★★★★★".slice(0, it.rating) : "") : (KIND_LABEL[it.kind] || "") + "・行く予定" }));
 box.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av" + (it.done ? " d" : " p"), text: it.done ? "✓" : String(sd.getDate()) }), pp]));
 });
-if (!day.plan.length && !day.done.length) box.appendChild(el("p", { class: "hint", text: diff < 0 ? "この日の記録はありません。" : "この日の予定はまだありません。" }));
+if (!day.plan.length && !day.done.length && !daysOn(cal.sel).length) box.appendChild(el("p", { class: "hint", text: diff < 0 ? "この日の記録はありません。" : "この日の予定はまだありません。" }));
 if (diff >= 0 && !readOnly) box.appendChild(el("button", { type: "button", class: "secondary cal-add", text: "この日に行くものをえらぶ", on: { click: function () { openDayPick(cal.sel); } } }));
 }
 // Choosing from the list what to do on a day: only cards that are not done and have no day yet.
@@ -907,6 +922,75 @@ list.appendChild(el("button", { type: "button", class: "nrow" + (e.at > seenAt &
 openSheet("feed", "お知らせ");
 }
 $("hm-feed").addEventListener("click", openFeed);
+$("f-tag-btn").addEventListener("click", function () { openSheet("tag", "タグでしぼる"); });
+$("f-tag-clear").addEventListener("click", function () { filter.tag = null; render(); closeSheet(); });
+// ---- anniversaries: days of our own, kept on the server with the gacha state (G.days) ----
+function dayParts(s) { return { y: Number(s.slice(0, 4)), m: Number(s.slice(5, 7)), d: Number(s.slice(8, 10)) }; }
+function daysOn(key) {
+return ((G && G.days) || []).filter(function (a) { return a.yearly ? a.date.slice(5) === key.slice(5) && a.date <= key : a.date === key; });
+}
+// The next time a day comes round, counted in whole days from today (0 = today). Past one-off days give null.
+function dayNext(a) {
+var n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime(), p = dayParts(a.date);
+if (!a.yearly) { var one = Math.round((new Date(p.y, p.m - 1, p.d).getTime() - t0) / 864e5); return one >= 0 ? { in: one, years: 0 } : null; }
+var y = Math.max(n.getFullYear(), p.y), at = new Date(y, p.m - 1, p.d).getTime();
+if (at < t0) { y++; at = new Date(y, p.m - 1, p.d).getTime(); }
+return { in: Math.round((at - t0) / 864e5), years: y - p.y };
+}
+function dayLabel(a, years) { return a.title + (a.yearly && years > 0 ? "（" + years + "年）" : ""); }
+// Days counted from the day itself ("day 717 today"). A birthday is not something we count from.
+function daySince(a) {
+if (/誕生日|たんじょうび|バースデー|birthday/i.test(a.title)) return 0;
+var n = new Date(), p = dayParts(a.date);
+return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() - new Date(p.y, p.m - 1, p.d).getTime()) / 864e5);
+}
+function renderDays() {
+var box = $("hm-days"); box.textContent = "";
+var up = ((G && G.days) || []).map(function (a) { return { a: a, n: dayNext(a) }; }).filter(function (x) { return x.n && x.n.in <= 30; }).sort(function (x, y) { return x.n.in - y.n.in; });
+up.slice(0, 2).forEach(function (x) {
+var pp = el("p", { text: x.n.in === 0 ? "今日は " + dayLabel(x.a, x.n.years) + "！" : dayLabel(x.a, x.n.years) + " まで あと" + x.n.in + "日" });
+var p = dayParts(x.a.date);
+pp.appendChild(el("small", { text: "記念日・" + p.m + "/" + p.d + (x.a.yearly && x.n.in !== 0 && daySince(x.a) > 0 ? "・今日で" + (daySince(x.a) + 1) + "日目" : "") }));
+box.appendChild(el("button", { type: "button", class: "nrow day" + (x.n.in === 0 ? " today" : ""), on: { click: function () { var n = new Date(); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + x.n.in); cal.view = "cal"; setTab("mem"); calGo(n.getFullYear(), n.getMonth(), ymd(n)); } } }, [el("span", { class: "av a", text: x.n.in === 0 ? "祝" : String(x.n.in) }), pp]));
+});
+// On the day itself, confetti once.
+var hit = up.filter(function (x) { return x.n.in === 0; })[0], today = ymd(new Date()), done = "";
+try { done = localStorage.getItem("futari-dayfx") || ""; } catch (e) {}
+if (hit && done !== today && tab === "home" && $("backdrop").hidden) { try { localStorage.setItem("futari-dayfx", today); } catch (e) {} confetti(); buzz([10, 40, 18]); }
+}
+function openAnn() {
+var list = $("ann-list"); list.textContent = "";
+var all = ((G && G.days) || []).slice().sort(function (a, b) { return a.date.slice(5) < b.date.slice(5) ? -1 : 1; });
+if (!all.length) list.appendChild(el("p", { class: "hint", text: "まだ登録がありません。つきあった日や誕生日を入れると、カレンダーとホームに出ます。" }));
+all.forEach(function (a) {
+var p = dayParts(a.date), nx = dayNext(a), pp = el("p", { text: a.title });
+pp.appendChild(el("small", { text: p.y + "/" + p.m + "/" + p.d + (a.yearly ? "・毎年" : "") + (nx ? (nx.in === 0 ? "・今日！" : "・あと" + nx.in + "日") : "・すぎました") + (daySince(a) > 0 ? "・今日で" + (daySince(a) + 1) + "日目" : "") }));
+var del = el("button", { type: "button", class: "ok", text: "消す" });
+del.addEventListener("click", function () {
+if (gBusy) return;
+if (!del.dataset.sure) { del.dataset.sure = "1"; del.className = "ok sure"; del.textContent = "もう一度で消す"; setTimeout(function () { del.dataset.sure = ""; del.className = "ok"; del.textContent = "消す"; }, 3000); return; }
+gBusy = true; del.disabled = true; del.textContent = "…";
+api("deleteDay", { id: a.id }).then(function (s) { G = s; toast("記念日を消しました"); }, gErr).then(function () { gBusy = false; gBar(); renderCal(); openAnn(); });
+});
+list.appendChild(el("div", { class: "nrow" }, [el("span", { class: "av a", text: String(p.m) }), pp, del]));
+});
+$("ann-title").value = ""; $("ann-date").value = ""; $("ann-yearly").checked = true; $("ann-err").textContent = "";
+$("ann-form").hidden = readOnly || !(G && "days" in G);
+openSheet("ann", "記念日");
+}
+$("ann-open").addEventListener("click", openAnn);
+$("ann-form").addEventListener("submit", function (ev) {
+ev.preventDefault();
+var title = $("ann-title").value.trim().slice(0, 30), date = $("ann-date").value;
+if (!title) { $("ann-err").textContent = "なまえを入れてください。"; return; }
+if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("ann-err").textContent = "日にちを選んでください。"; return; }
+if (gBusy) return;
+gBusy = true; $("ann-save").disabled = true; $("ann-save").textContent = "登録しています…";
+api("saveDay", { id: newId(), title: title, date: date, yearly: !!$("ann-yearly").checked, by: myName() }).then(function (s) { G = s; toast("✓ 記念日を登録しました"); buzz(12); }, gErr).then(function () {
+gBusy = false; $("ann-save").disabled = false; $("ann-save").textContent = "登録する";
+gBar(); renderCal(); openAnn();
+});
+});
 function renderMem() {
 var box = $("mem-body"); box.textContent = "";
 var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: wentAt(it) || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
@@ -1713,10 +1797,15 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12b";
+var WHATS_V = "2026-12-12c";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+{ day: "2026-12-12", title: "記念日とタグ", lines: [
+"記念日：カレンダーの「記念日」から、つきあった日や誕生日を登録できます。カレンダーにピンクの点が付き、近づくとホームに「あと◯日」が出ます。",
+"タグ：リストのタグは、右端の「タグ」ボタンにまとめました。押すと全部のタグが出ます。",
+"お知らせ：ホーム右上のベルから、これまでのできごとと、アプリの更新を見返せます。"
+] },
 { day: "2026-12-12", title: "カレンダーとお知らせ", lines: [
 "カレンダー：下の「思い出」が「カレンダー」になりました。行く日と行った日がひと目でわかり、日を押して行くものを決められます。思い出は、その中の切り替えから見られます。",
 "お知らせ：ホーム右上のベルから、ふたりの最近のできごとと、アプリの更新を見返せます。",

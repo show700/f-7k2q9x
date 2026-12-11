@@ -24,6 +24,7 @@
 <h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
 <div id="hm-news"></div>
 <button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
+<div id="hm-days"></div>
 <div id="hm-plans"></div>
 <button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><small class="hp" id="hm-hero-p" hidden></small><em id="hm-hero-b"></em></button>
 <div class="hm-stats" id="hm-stats"></div>
@@ -36,7 +37,7 @@
 <div class="cal-head"><b id="cal-month"></b><button type="button" class="cal-now" id="cal-today">今日</button><button type="button" id="cal-prev" aria-label="前の月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="cal-next" aria-label="次の月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div class="cal-week" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
 <div class="cal-grid" id="cal-grid"></div>
-<p class="cal-key" aria-hidden="true"><s></s>行く日<s class="d"></s>行った日</p>
+<p class="cal-key"><s></s>行く日<s class="d"></s>行った日<s class="a"></s>記念日<button type="button" class="rule-btn" id="ann-open">記念日</button></p>
 <h2 class="hm-h" id="cal-day-h"></h2>
 <div id="cal-day"></div>
 </div>
@@ -90,7 +91,8 @@
 <button type="button" data-v="todo" aria-pressed="true">これから<b id="n-todo">0</b></button>
 <button type="button" data-v="done" aria-pressed="false">行った<b id="n-done">0</b></button>
 </div>
-<div class="tags-scroll" id="f-tags" role="group" aria-label="タグでしぼる"></div>
+<span id="f-both"></span>
+<button type="button" class="chip tagbtn" id="f-tag-btn" aria-pressed="false" hidden>タグ</button>
 </div>
 </div>
 <div class="search" id="q-wrap" role="search" hidden>
@@ -274,6 +276,20 @@
 <p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>
 <div id="trash-list"></div>
 <div class="btns"><button type="button" class="secondary grow" data-close>とじる</button></div>
+</div>
+<div id="tag-view" hidden>
+<div class="tagwrap" id="f-tags" role="group" aria-label="タグでしぼる"></div>
+<div class="btns"><button type="button" class="secondary" id="f-tag-clear">タグをはずす</button><button type="button" class="primary" data-close>とじる</button></div>
+</div>
+<div id="ann-view" hidden>
+<div id="ann-list"></div>
+<form id="ann-form">
+<div class="field"><label for="ann-title">なまえ</label><input type="text" id="ann-title" maxlength="30" placeholder="つきあった日・たんじょうび など" autocomplete="off"></div>
+<div class="field"><label for="ann-date">日にち</label><input type="date" id="ann-date"></div>
+<label class="tick"><input type="checkbox" id="ann-yearly" checked>毎年くり返す</label>
+<p class="err" id="ann-err" role="alert"></p>
+<div class="btns"><button type="button" class="secondary" data-close>とじる</button><button type="submit" class="primary" id="ann-save">登録する</button></div>
+</form>
 </div>
 <div id="feed-view" hidden>
 <p class="hint">ふたりの最近のできごとと、アプリの更新。消えた「あたらしいこと」も、ここで見返せます。</p>

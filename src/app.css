@@ -188,6 +188,16 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .cdots { display: flex; gap: 3px; height: 6px; }
 .cdots s, .cal-key s { width: 6px; height: 6px; border-radius: 50%; background: #5FAE8B; }
 .cdots s.d, .cal-key s.d { background: var(--apricot); }
+.cdots s.a, .cal-key s.a { background: #FF7C9C; }
+.cal-key s.a { margin-left: 10px; }
+.cal-key .rule-btn { position: static; margin-left: auto; }
+.nrow .av.a { background: #FFE0E8; color: #C8436A; }
+.nrow.day { border-color: #FFC9D6; }
+.nrow.day.today { background: #FFF1F5; }
+#hm-days:not(:empty) { margin-bottom: 12px; }
+#ann-list { max-height: 34vh; overflow-y: auto; margin-bottom: 14px; }
+.tick { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 700; min-height: 40px; }
+.tick input { width: 22px; height: 22px; accent-color: var(--apricot); }
 .cal-key { display: flex; align-items: center; gap: 6px; margin: 10px 2px 0; font-size: 12px; font-weight: 700; color: var(--muted); }
 .cal-key s { display: inline-block; } .cal-key s.d { margin-left: 10px; }
 #cal-day-h { margin-top: 18px; font-size: 14px; letter-spacing: .04em; color: var(--ink); }
@@ -275,8 +285,12 @@ transition: transform .25s ease;
 .hbtn .dot { display: none; position: absolute; right: 1px; top: 1px; width: 11px; height: 11px; border-radius: 50%; background: #F0506E; border: 2px solid var(--paper); }
 .hbtn.can { background: linear-gradient(135deg, #FFD9A8, #FFC2B0); border-color: #FFC9A0; }
 .hbtn.can .dot { display: block; }
-.row2 { display: flex; gap: 8px; align-items: center; }
-.row2 .tags-scroll { flex: 1; min-width: 0; margin: 0 -16px 0 0; padding: 2px 16px 2px 0; }
+.row2 { display: flex; gap: 6px; align-items: center; }
+.row2 #f-both { display: flex; }
+.row2 .chip, .row2 .stat button { padding: 7px 10px; }
+.row2 .tagbtn { margin-left: auto; flex: 0 1 auto; min-width: 52px; overflow: hidden; text-overflow: ellipsis; }
+.tagwrap { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 18px; }
+.tagwrap:empty { display: none; }
 .stat { display: flex; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
 .stat button { border: 1px solid var(--line); background: var(--card); border-radius: var(--r-pill); padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap; min-height: 36px; color: var(--muted); }
 .stat button b { margin-left: 5px; color: var(--ink); }

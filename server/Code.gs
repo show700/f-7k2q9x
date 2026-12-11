@@ -349,6 +349,67 @@ function day_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Asia/Toky
 function ms_(v) { return v instanceof Date ? v.getTime() : 0; }
 function plain_(v, max) { return str_(v, max).replace(/^[=+\-@\s]+/, '').trim(); }
 
+/** 記念日：シート days に、1行に1つ。列は id, なまえ, 日付(YYYY-MM-DD), 毎年(TRUE/FALSE), 登録した人, 登録日時 */
+var D_SHEET = 'days';
+var D_HEAD = ['id', 'なまえ', '日付', '毎年', '登録した人', '登録日時'];
+function dsheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(D_SHEET);
+  if (!sh) sh = ss.insertSheet(D_SHEET);
+  if (sh.getLastRow() === 0) { sh.appendRow(D_HEAD); sh.setFrozenRows(1); }
+  return sh;
+}
+function drows_(sh) {
+  var n = sh.getLastRow() - 1;
+  return n > 0 ? sh.getRange(2, 1, n, D_HEAD.length).getValues() : [];
+}
+// シートが日付の文字を「日付」に変えてしまっても、同じ YYYY-MM-DD に戻す
+function dstr_(v) { return v instanceof Date ? day_(v) : String(v || '').slice(0, 10); }
+function days_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(D_SHEET);
+  if (!sh) return [];
+  return drows_(sh).map(function (r) {
+    return { id: String(r[0]), title: String(r[1] || ''), date: dstr_(r[2]), yearly: r[3] === true || String(r[3]).toUpperCase() === 'TRUE', by: String(r[4] || '') };
+  }).filter(function (d) { return d.id && /^\d{4}-\d{2}-\d{2}$/.test(d.date); });
+}
+/** 記念日を足す・直す（id があれば直す）。30個まで */
+function saveDay(p, pass) {
+  check_(pass);
+  if (!p || typeof p !== 'object') throw new Error('bad request');
+  var title = plain_(p.title, 30), date = str_(p.date, 10), id = String(p.id || '');
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('bad request');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = dsheet_(), rows = drows_(sh);
+    for (var i = 0; i < rows.length; i++) {
+      if (id && String(rows[i][0]) === id) {
+        sh.getRange(i + 2, 2, 1, 3).setValues([[title, date, p.yearly === true]]);
+        return gstate_();
+      }
+    }
+    if (rows.length >= 30) throw new Error('full');
+    sh.appendRow([/^[A-Za-z0-9_-]{8,64}$/.test(id) ? id : Utilities.getUuid(), title, date, p.yearly === true, plain_(p.by, 10), new Date()]);
+    return gstate_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+function deleteDay(p, pass) {
+  check_(pass);
+  var id = String((p && p.id) || '');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = dsheet_(), rows = drows_(sh);
+    for (var i = rows.length - 1; i >= 0; i--) if (String(rows[i][0]) === id) sh.deleteRow(i + 2);
+    return gstate_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /** いまの状態（スタンプ数・今日引いたか・券）を、記録の行から数えなおす */
 function gstate_() {
   var members = members_();
@@ -382,7 +443,7 @@ function gstate_() {
       if (d === today) pair = true;
     });
   }
-  return { members: members, today: today, players: players, need: G_NEED, bonus: G_BONUS, pair: pair, grant: true };
+  return { members: members, today: today, players: players, need: G_NEED, bonus: G_BONUS, pair: pair, grant: true, days: days_() };
 }
 
 function gachaState(_, pass) {
@@ -507,7 +568,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     var api = { listItems: listItems, saveItem: saveItem, deleteItem: deleteItem, fetchTitle: fetchTitle, checkPass: checkPass,
-      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket, grantTicket: grantTicket,
+      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket, grantTicket: grantTicket, saveDay: saveDay, deleteDay: deleteDay,
       addImage: addImage, getImage: getImage, removeImage: removeImage };
     if (!req || typeof req.fn !== 'string' || !Object.prototype.hasOwnProperty.call(api, req.fn)) throw new Error('bad request');
     out = { ok: true, result: api[req.fn](req.arg === undefined ? null : req.arg, req.pass) };

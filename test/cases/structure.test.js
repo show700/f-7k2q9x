@@ -115,6 +115,14 @@ run(async (w, check) => {
   check(first && first[3].split('",').length >= 2, "the newest update note has a day, a title and at least two lines");
   check(first && v && v[1].slice(0, 10) >= first[1], "WHATS_V is not older than the newest update note");
 
+  // ---- the hidden extra stays hidden ----
+  const rules = (js.match(/function openRules\(\) \{([\s\S]*?)\n\}/) || ["", ""])[1].replace(/^\s*\/\/.*$/gm, "");
+  const notes = (js.match(/var UPDATES = \[([\s\S]*?)\n\];/) || ["", ""])[1];
+  check(
+    rules.length > 100 && notes.length > 100 && !/レモンサワー/.test(rules + notes),
+    "the lemon sour is not announced in the rules or the update notes"
+  );
+
   // ---- nothing secret in the repository ----
   check(/^var PASS = 'CHANGE-ME';/m.test(server), "the server copy holds the placeholder, not the real password");
   check(

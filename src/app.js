@@ -684,7 +684,7 @@ var me = myName(), d = new Date();
 $("hm-hi").textContent = me ? "こんにちは、" + me + "さん" : "こんにちは";
 var todo = items.filter(function (i) { return !i.done; }), done = items.filter(function (i) { return i.done; });
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
-var asks = wishes(), newCount = fresh.length + wishNew();
+var asks = wishes(), gn = gNews(), newCount = fresh.length + wishNew() + gNewsNew();
 $("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (newCount ? "・あたらしいことが" + newCount + "件" : "");
 var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
 var coming = plans.filter(function (it) { return planDays(it) >= 0; }), missed = plans.filter(function (it) { return planDays(it) < 0; });
@@ -723,11 +723,19 @@ var st = $("hm-stats"); st.textContent = "";
 st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
 });
 var hn = $("hm-news"); hn.textContent = "";
-$("hm-news-h").hidden = !fresh.length && !asks.length;
+$("hm-news-h").hidden = !fresh.length && !asks.length && !gn.length;
 asks.slice(0, 3).forEach(function (w) {
 var pp = el("p", { text: w.who + " からのおねがい：" + w.t.wish });
 pp.appendChild(el("small", { text: [md(w.t.usedAt), tName(w.t)].join("・") }));
-hn.appendChild(el("button", { type: "button", class: "nrow ask", on: { click: function () { setTab("gacha"); } } }, [el("span", { class: "av", text: w.who.slice(0, 1) }), pp]));
+pp.addEventListener("click", function () { setTab("gacha"); });
+var kids = [el("span", { class: "av", text: w.who.slice(0, 1) }), pp];
+if (G.grant) { var ok = el("button", { type: "button", class: "ok", text: "叶えた！" }); ok.addEventListener("click", function () { grant(ok, w.t); }); kids.push(ok); }
+hn.appendChild(el("div", { class: "nrow ask" }, kids));
+});
+gn.slice(0, 3).forEach(function (n) {
+var pp = el("p", { text: n.who + n.text });
+pp.appendChild(el("small", { text: [md(n.at), n.sub].join("・") }));
+hn.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { setTab("gacha"); } } }, [el("span", { class: "av", text: n.who.slice(0, 1) }), pp]));
 });
 fresh.slice(0, 6).forEach(function (it) {
 var nw = newsOf(it)[0];
@@ -1374,16 +1382,47 @@ return "ふたりとも引くと、スタンプ +" + G.bonus;
 // How many stamps one small ticket costs. The server says; a server that does not say yet still asks for ten.
 function gNeed() { return (G && G.need) || 10; }
 function gToday(name, v) { return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v); }
-// A wish the other person made with a ticket: on the home screen while it is new, and for three days after.
+// A wish the other person made with a ticket stays on the home screen until it is marked as granted.
+// (A server that cannot record that yet shows it while new and for three days after.)
+function recent(t) { return t > seenAt || Date.now() - t < 3 * 864e5; }
 function wishes() {
 var me = gMe(), out = [];
 if (!me) return out;
 G.members.forEach(function (m) {
-if (m !== me) G.players[m].tickets.forEach(function (t) { if (t.usedAt && (t.usedAt > seenAt || Date.now() - t.usedAt < 3 * 864e5)) out.push({ who: m, t: t }); });
+if (m !== me) G.players[m].tickets.forEach(function (t) { if (t.usedAt && (G.grant ? !t.doneAt : recent(t.usedAt))) out.push({ who: m, t: t }); });
 });
 return out.sort(function (a, b) { return b.t.usedAt - a.t.usedAt; });
 }
 function wishNew() { return wishes().filter(function (w) { return w.t.usedAt > seenAt; }).length; }
+// What the gacha has to tell on the home screen: my wish was granted, or the other person drew something worth showing.
+function gNews() {
+var me = gMe(), out = [];
+if (!me) return out;
+G.players[me].tickets.forEach(function (t) {
+if (t.doneAt && recent(t.doneAt)) out.push({ at: t.doneAt, who: G.members.filter(function (m) { return m !== me; })[0] || "", text: " が叶えてくれた：" + t.wish, sub: tName(t) });
+});
+G.members.forEach(function (m) {
+if (m === me) return;
+var q = G.players[m];
+q.tickets.forEach(function (t) { if (t.size === "big" && t.at > seenAt) out.push({ at: t.at, who: m, text: " が大当たり！「おねがい券」をゲット", sub: "ガチャ" }); });
+if (q.drawnToday === "s1" && q.drawnAt > seenAt && gLuck(m) === "レモンサワー") out.push({ at: q.drawnAt, who: m, text: " の今日のおみくじは レモンサワー", sub: "ガチャ" });
+});
+return out.sort(function (a, b) { return b.at - a.at; });
+}
+function gNewsNew() { return gNews().filter(function (n) { return n.at > seenAt; }).length; }
+// Marking a wish as granted cannot be undone, so the button asks for a second tap.
+function grant(btn, t) {
+if (gBusy) return;
+if (!btn.dataset.sure) {
+btn.dataset.sure = "1"; btn.className = "ok sure"; btn.textContent = "もう一度で確定";
+setTimeout(function () { if (btn.dataset.sure) { btn.dataset.sure = ""; btn.className = "ok"; btn.textContent = "叶えた！"; } }, 3000);
+return;
+}
+gBusy = true;
+api("grantTicket", { name: gMe(), id: t.id }).then(function (s) { G = s; toast("✓ 叶えたことにしました"); }, gErr).then(function () {
+gBusy = false; gBar(); if (tab === "gacha" && G && gMe()) gRender("");
+});
+}
 function gErr(e) {
 if (authFail(e)) { closeSheet(); return; }
 toast("通信できませんでした。電波を確認して、もう一度どうぞ");
@@ -1408,7 +1447,7 @@ G = c;
 function gBar() {
 if (G) { try { localStorage.setItem("futari-gacha", JSON.stringify(G)); } catch (e) {} }
 var me = G ? gMe() : "", p = me ? G.players[me] : null;
-$("g-dot").hidden = !G || locked || (!!(p && p.drawnToday) && !wishNew());
+$("g-dot").hidden = !G || locked || (!!(p && p.drawnToday) && !wishNew() && !gNewsNew());
 if (tab === "home") renderHome();
 if (tab === "gacha" && !gBusy) { var ok = !!(G && me); $("gacha-view").hidden = !ok; $("g-empty").hidden = ok; }
 }
@@ -1442,6 +1481,7 @@ function ticketNode(t, mine) {
 var row = el("div", { class: "ticket" + (t.size === "big" ? " big" : "") + (t.usedAt ? " used" : "") });
 var main = el("div", { class: "t-main" }, [el("b", { text: tName(t) })]);
 if (t.usedAt) main.appendChild(el("span", { text: md(t.usedAt) + " に使用：" + t.wish }));
+if (t.doneAt) main.appendChild(el("span", { class: "t-done", text: "✓ " + md(t.doneAt) + " に叶えた" }));
 row.appendChild(main);
 if (mine && !t.usedAt) row.appendChild(el("button", { type: "button", class: "ghost", text: "使う", on: { click: function () { useStart(row, t); } } }));
 return row;

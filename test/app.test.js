@@ -13,7 +13,7 @@ const sheets={}, props={}, cacheStore={};
 function mkSheet(nm){const rows=[];let head=false;const o={rows,name:nm,getName:()=>o.name,setName(n){if(sheets[n])throw new Error('dup');delete sheets[o.name];o.name=n;sheets[n]=o},hideSheet(){},
  copyTo(){const c=mkSheet('copy'+Math.random());c.appendRow(['h']);rows.forEach(r=>c.appendRow(r));sheets[c.name]=c;return c},
  getLastRow:()=>rows.length+(head?1:0),appendRow(r){if(!head){head=true;return}rows.push(r.slice())},setFrozenRows(){},
- getRange(r,c,n,w){return {getValues:()=>rows.slice(r-2,r-2+n).map(x=>x.slice(c-1,c-1+w)),setValues(v){v.forEach((vr,i)=>vr.forEach((x,j)=>{rows[r-2+i][c-1+j]=x}))}}},deleteRow(r){rows.splice(r-2,1)}};return o}
+ getRange(r,c,n,w){return {setValue(v){if(r>=2)rows[r-2][c-1]=v},getValues:()=>rows.slice(r-2,r-2+n).map(x=>x.slice(c-1,c-1+w)),setValues(v){v.forEach((vr,i)=>vr.forEach((x,j)=>{rows[r-2+i][c-1+j]=x}))}}},deleteRow(r){rows.splice(r-2,1)}};return o}
 const ss={getSheetByName:n=>sheets[n]||null,insertSheet:n=>(sheets[n]=mkSheet(n)),getSheets:()=>Object.values(sheets),deleteSheet:s=>{delete sheets[s.getName()]}};
 let T=new Date('2026-12-09T12:00:00+09:00').getTime();
 const RealDate=Date; class FDate extends RealDate{constructor(...a){if(a.length)super(...a);else super(T)} static now(){return T}}
@@ -317,7 +317,21 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   E.store['futari-seen']=String(T+1000); T+=2*864e5; E.boot(); await sleep(60);
   assert(/肩もみ/.test(allText(E.els['hm-news'])) && cnt(E)===E.els['hm-news'].childNodes.length-1,'two days later it is still on home, no longer counted as new: '+E.els['hm-sub'].textContent+' / '+allText(E.els['hm-news']));
   T+=2*864e5; E.boot(); await sleep(60);
-  assert(!/肩もみ/.test(allText(E.els['hm-news'])),'after three days it leaves the home screen');
+  assert(/肩もみ/.test(allText(E.els['hm-news'])),'an ungranted wish stays on home however long it takes');
+  const findNode=(n,f)=>f(n)?n:(n.childNodes||[]).reduce((a,c)=>a||findNode(c,f),null);
+  const okb=()=>findNode(E.els['hm-news'],n=>n.className==='ok'||n.className==='ok sure');
+  assert(post('grantTicket',{name:'はな',id:tk.id}).ok===false,'the person who made the wish cannot mark it granted');
+  okb().h.click();
+  assert(okb().textContent==='もう一度で確定' && !post('gachaState',null).result.players['はな'].tickets[0].doneAt,'the first tap only asks again');
+  okb().h.click(); await sleep(60);
+  assert(post('gachaState',null).result.players['はな'].tickets[0].doneAt>0 && !/肩もみ/.test(allText(E.els['hm-news'])),'the second tap records it and the wish leaves home');
+  H.boot(); await sleep(60);
+  assert(/たろう が叶えてくれた：肩もみ/.test(allText(H.els['hm-news'])),'the person who wished is told it was granted: '+allText(H.els['hm-news']));
+  H.els['t-gacha'].h.click(); await sleep(40);
+  assert(/に叶えた/.test(allText(H.els['g-tickets'])),'and the ticket says so');
+  E.store['futari-gacha']=JSON.stringify({members:['たろう','はな'],today:new RealDate(T+9*3600e3).toISOString().slice(0,10),players:{'たろう':{stamps:0,drawnToday:false,tickets:[]},'はな':{stamps:0,drawnToday:false,tickets:[{id:'z',size:'small',at:T-9*864e5,usedAt:T-8*864e5,wish:'むかしの'}]}}}); E.boot();
+  assert(!/むかしの/.test(allText(E.els['hm-news'])),'with a server that cannot record it, an old wish still leaves after three days');
+  await sleep(60);
   // a single stamp comes with a fortune
   E.els['t-gacha'].h.click(); await sleep(40);
   E.els['g-draw'].h.click(); await sleep(1500);
@@ -398,5 +412,16 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   sh().scrollTop=0; sh().h.touchstart(touch(300)); sh().h.touchmove(touch(200)); sh().h.touchmove(touch(500)); sh().h.touchend({}); await sleep(220);
   assert(E.els.backdrop.hidden===false,'a drag that starts upward is a scroll, not a close');
   E.els.backdrop.hidden=true;
+  // the other person's jackpot and lemon sour show up on home
+  T+=864e5; E.store['futari-seen']=String(T-1000); RND=0.95;
+  post('drawGacha','はな'); RND=0.5;
+  E.boot(); await sleep(60);
+  assert(/はな が大当たり！「おねがい券」をゲット/.test(allText(E.els['hm-news'])) && E.els['g-dot'].hidden===false,"the other person's jackpot is news: "+allText(E.els['hm-news']));
+  let dh=1; while(luckOf('はな',jst(T+dh*864e5))!=='レモンサワー') dh++;
+  T+=dh*864e5; E.store['futari-seen']=String(T-1000); post('drawGacha','はな');
+  E.boot(); await sleep(60);
+  assert(/はな の今日のおみくじは レモンサワー/.test(allText(E.els['hm-news'])),"so is the other person's lemon sour");
+  H.boot(); await sleep(60);
+  assert(!/レモンサワー/.test(allText(H.els['hm-news'])),'nobody is given news about their own draw');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

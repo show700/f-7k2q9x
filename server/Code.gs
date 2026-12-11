@@ -217,7 +217,7 @@ function deleteItem(id, pass) {
 
 /* ---------- ガチャ（1日1回・名前ごと。結果はこのシートの「gacha」に残る） ---------- */
 var G_SHEET = 'gacha';
-var G_HEAD = ['id', '日時', 'なまえ', '種類', '値', 'おねがい', '使った日時'];
+var G_HEAD = ['id', '日時', 'なまえ', '種類', '値', 'おねがい', '使った日時', '叶えた日時'];
 var G_BONUS = 1; // 同じ日に2人ともガチャを引いたら、2人それぞれにおまけで付くスタンプの数
 var G_BONUS_FROM = '2026-12-11'; // この日（日本時間）より前の分には、おまけを付けない
 var G_NEED = 7; // 「ちいさなおねがい券」1枚に必要なスタンプの数（前は10。昔の交換の行は -10 のまま数える）
@@ -349,12 +349,12 @@ function gstate_() {
       if (val === 's1') p.stamps += 1;
       if (val === 's3') p.stamps += 3;
       var d = day_(r[1]);
-      if (d === today) p.drawnToday = val;
+      if (d === today) { p.drawnToday = val; p.drawnAt = ms_(r[1]); }
       if (d >= G_BONUS_FROM) days[String(r[2])][d] = 1;
     } else if (ev === 'exchange') {
       p.stamps -= Math.abs(Number(val)) || 10;
     } else if (ev === 'ticket') {
-      p.tickets.push({ id: String(r[0]), size: val === 'big' ? 'big' : 'small', at: ms_(r[1]), usedAt: ms_(r[6]), wish: String(r[5] || '') });
+      p.tickets.push({ id: String(r[0]), size: val === 'big' ? 'big' : 'small', at: ms_(r[1]), usedAt: ms_(r[6]), wish: String(r[5] || ''), doneAt: ms_(r[7]) });
     }
   });
   // 2人そろって引いた日ごとに、2人ともおまけ。記録は増やさず、引いた記録から毎回数える
@@ -367,7 +367,7 @@ function gstate_() {
       if (d === today) pair = true;
     });
   }
-  return { members: members, today: today, players: players, need: G_NEED, bonus: G_BONUS, pair: pair };
+  return { members: members, today: today, players: players, need: G_NEED, bonus: G_BONUS, pair: pair, grant: true };
 }
 
 function gachaState(_, pass) {
@@ -438,6 +438,32 @@ function exchangeStamps(name, pass) {
 }
 
 /** 券を使う（おねがいの内容と日時を残す） */
+/** おねがいを叶えた、と記録する。押せるのは、お願いされた側（券の持ち主ではないほう）だけ */
+function grantTicket(p, pass) {
+  check_(pass);
+  if (!p || typeof p !== 'object') throw new Error('bad request');
+  var name = plain_(p.name, 10), id = String(p.id || '');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (members_().indexOf(name) < 0) throw new Error('bad request');
+    var sh = gsheet_();
+    var rows = grows_(sh);
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === id && String(rows[i][3]) === 'ticket') {
+        if (String(rows[i][2]) === name || !rows[i][6]) throw new Error('bad request');
+        if (!rows[i][7]) {
+          sh.getRange(1, G_HEAD.length).setValue(G_HEAD[G_HEAD.length - 1]);
+          sh.getRange(i + 2, G_HEAD.length).setValue(new Date());
+        }
+        return gstate_();
+      }
+    }
+    throw new Error('not found');
+  } finally {
+    lock.releaseLock();
+  }
+}
 function useTicket(p, pass) {
   check_(pass);
   if (!p || typeof p !== 'object') throw new Error('bad request');
@@ -466,7 +492,7 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     var api = { listItems: listItems, saveItem: saveItem, deleteItem: deleteItem, fetchTitle: fetchTitle, checkPass: checkPass,
-      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket,
+      gachaState: gachaState, joinMember: joinMember, drawGacha: drawGacha, exchangeStamps: exchangeStamps, useTicket: useTicket, grantTicket: grantTicket,
       addImage: addImage, getImage: getImage, removeImage: removeImage };
     if (!req || typeof req.fn !== 'string' || !Object.prototype.hasOwnProperty.call(api, req.fn)) throw new Error('bad request');
     out = { ok: true, result: api[req.fn](req.arg === undefined ? null : req.arg, req.pass) };

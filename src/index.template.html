@@ -37,7 +37,7 @@
 <div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p></div>
 <p class="empty" id="g-empty" hidden></p>
 <div id="gacha-view" hidden>
-<div class="capsule-wrap"><div class="capsule" id="g-cap"></div></div>
+<div class="capsule-wrap"><div class="capsule" id="g-cap"><i></i></div></div>
 <p class="g-result" id="g-result" aria-live="polite"></p>
 <p class="g-pair" id="g-pair" hidden></p>
 <button type="button" class="primary" id="g-draw">ガチャを引く</button>
@@ -87,7 +87,7 @@
 <div class="search" id="q-wrap" role="search" hidden>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
 <input type="search" id="q" placeholder="さがす（なまえ・メモ・タグ・感想）" aria-label="リストをさがす" autocomplete="off" enterkeyhint="search">
-<button type="button" id="q-clear" aria-label="検索をやめる">×</button>
+<button type="button" id="q-clear" aria-label="検索をやめる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 </div>
 <div class="ptr" id="ptr" hidden></div>
@@ -102,7 +102,7 @@
 <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
 <button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
 <button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
-<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加">＋</button></span>
+<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
 <button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
 <button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
 </nav>
@@ -111,7 +111,7 @@
 <div class="grip"></div>
 <div class="sheet-head">
 <h2 id="sheet-title">いきたいを追加</h2>
-<button type="button" class="x" data-close aria-label="とじる">×</button>
+<button type="button" class="x" data-close aria-label="とじる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <form id="item-form" novalidate>
 <div class="field">
@@ -291,9 +291,9 @@
 <div class="crop-btns"><button type="button" id="crop-cancel">やめる</button><button type="button" class="go" id="crop-save">この範囲で保存</button></div>
 </div>
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="画像を見る">
-<div class="vw-top"><button type="button" id="vw-close" aria-label="とじる">×</button><b id="vw-title"></b><button type="button" id="vw-del">消す</button></div>
+<div class="vw-top"><button type="button" id="vw-close" aria-label="とじる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><b id="vw-title"></b><button type="button" id="vw-del">消す</button></div>
 <div class="vw-stage" id="vw-stage"><img id="vw-img" alt=""></div>
-<div class="vw-nav"><button type="button" id="vw-prev" aria-label="前の画像">‹</button><span id="vw-count"></span><button type="button" id="vw-next" aria-label="次の画像">›</button></div>
+<div class="vw-nav"><button type="button" id="vw-prev" aria-label="前の画像"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="vw-count"></span><button type="button" id="vw-next" aria-label="次の画像"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 <div class="jp" id="jp" hidden role="dialog" aria-modal="true" aria-label="大当たり">
 <div class="jp-rays" aria-hidden="true"></div>

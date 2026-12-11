@@ -49,6 +49,11 @@ var t = document.createElement("template");
 t.innerHTML = markup;
 return t.content.firstChild;
 }
+// Small line icons share one look (class "ic"): same stroke, round ends, sized by the button they sit in.
+function ic(d, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; }
+var ICON_PLUS = ic('<path d="M12 5v14M5 12h14"/>');
+var ICON_CAM = ic('<path d="M8.6 6.5l1.2-2h4.4l1.2 2"/><rect x="3.5" y="6.5" width="17" height="13" rx="3.5"/><circle cx="12" cy="13" r="3.3"/>');
+var ICON_HEART_S = ic('<path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/>', 'in fill');
 var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>';
 function safeUrl(u) {
@@ -367,10 +372,10 @@ body.appendChild(el("h3", { class: "title" + (noName(it) ? " noname" : ""), text
 if (it.memo) body.appendChild(el("p", { class: "memo", text: it.memo }));
 if (it.tags.length) body.appendChild(el("div", { class: "ctags" }, it.tags.map(function (t) { return el("span", { text: t }); })));
 var byParts = [];
-if (it.by) byParts.push(it.by + " が追加");
-if (!sample && !it.done && it.want.length) byParts.push("♥ " + (both ? "ふたりとも" : it.want.join("・")));
-if (!sample && it.imgs.length) byParts.push("画像" + it.imgs.length);
-if (byParts.length) body.appendChild(el("div", { class: "by", text: byParts.join("　") }));
+if (it.by) byParts.push(el("span", { text: it.by + " が追加" }));
+if (!sample && !it.done && it.want.length) byParts.push(el("span", { class: "w" }, [svg(ICON_HEART_S), document.createTextNode(both ? "ふたりとも" : it.want.join("・"))]));
+if (!sample && it.imgs.length) byParts.push(el("span", { text: "画像" + it.imgs.length }));
+if (byParts.length) body.appendChild(el("div", { class: "by" }, byParts));
 if (!sample && unsent(it)) body.appendChild(el("div", { class: "by", text: stuck ? "未送信（つながると自動で送ります）" : "保存中…" }));
 card.appendChild(body);
 if (it.done) {
@@ -388,7 +393,7 @@ var side = el("div", { class: "side" });
 var actions = el("div", { class: "actions" });
 if (!sample) {
 if (hasMap(it)) actions.appendChild(el("a", { class: "link", href: findUrl(it), target: "_blank", rel: "noopener noreferrer", "aria-label": findLabel(it) }, [svg(ICON_PIN)]));
-if (it.insta) actions.appendChild(el("a", { class: "link insta", href: it.insta, target: "_blank", rel: "noopener noreferrer", "aria-label": "Instagramでみる", text: "IG" }));
+if (it.insta) actions.appendChild(el("a", { class: "link insta", href: it.insta, target: "_blank", rel: "noopener noreferrer", "aria-label": "Instagramでみる" }, [svg(ICON_CAM)]));
 }
 if (!sample && !it.done && (!readOnly || it.want.length)) {
 var mine = it.want.indexOf(myName()) >= 0;
@@ -433,9 +438,9 @@ tagRow.textContent = "";
 var nBoth = items.filter(function (it) { return !it.done && bothWant(it); }).length;
 if (!nBoth) bothOnly = false;
 if (nBoth) tagRow.appendChild(el("button", {
-type: "button", class: "chip", text: "♥ ふたりとも " + nBoth, "aria-pressed": bothOnly ? "true" : "false",
+type: "button", class: "chip", "aria-pressed": bothOnly ? "true" : "false",
 on: { click: function () { bothOnly = !bothOnly; render(); } }
-}));
+}, [svg(ICON_HEART_S), document.createTextNode("ふたりとも " + nBoth)]));
 tags.forEach(function (t) {
 tagRow.appendChild(el("button", {
 type: "button", class: "chip" + (counts[t] ? "" : " zero"), text: counts[t] ? t + " " + counts[t] : t, "aria-pressed": filter.tag === t ? "true" : "false",
@@ -857,7 +862,7 @@ box.appendChild(b);
 imgLoad(m.id).then(function (data) { if (data) { im.src = data; im.hidden = false; } }).catch(function () {});
 });
 if (!readOnly && it.imgs.length < IMG_MAX) {
-box.appendChild(el("button", { type: "button", class: "thumb-add", id: "img-add", on: { click: function () { $("img-file").value = ""; $("img-file").click(); } } }, [el("b", { text: "＋" }), document.createTextNode("画像を足す")]));
+box.appendChild(el("button", { type: "button", class: "thumb-add", id: "img-add", on: { click: function () { $("img-file").value = ""; $("img-file").click(); } } }, [svg(ICON_PLUS), document.createTextNode("画像を足す")]));
 }
 }
 // Cropping: the two handles are kept as fractions of the picture's height.

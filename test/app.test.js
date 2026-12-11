@@ -327,10 +327,10 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(E.els['hm-hero-t'].textContent==='今日は「'+lk+'・スタンプ1個」でした','the same fortune is shown for the rest of the day: '+E.els['hm-hero-t'].textContent);
   await sleep(60); H.boot(); await sleep(60); H.els['t-gacha'].h.click(); await sleep(40);
   assert(allText(H.els['g-other']).indexOf('今日は「'+lk+'・スタンプ1個」を引きました')>=0,'and the other phone sees the same one');
-  const seen={}; for(let i=0;i<400;i++){const m=src.match(/function gLuck[\s\S]*?\n}/)[0]; seen[new Function('G','gDay','LUCK',m+';return gLuck')({today:'2026-'+i},null,["大吉","中吉","小吉","レモンサワー"])('たろう')]=1}
+  const seen={}; for(let i=0;i<400;i++){const m=(src.match(/function hmix[\s\S]*?\n}/)[0]+src.match(/function gLuck[\s\S]*?\n}/)[0]); seen[new Function('G','gDay','LUCK',m+';return gLuck')({today:'2026-'+i},null,["大吉","中吉","小吉","レモンサワー"])('たろう')]=1}
   assert(Object.keys(seen).length===4,'all four fortunes come up over time');
   // the lemon sour day swaps the capsule for a glass
-  const luckOf=(n,day)=>new Function('G','gDay','LUCK',src.match(/function gLuck[\s\S]*?\n}/)[0]+';return gLuck')({today:day},null,["大吉","中吉","小吉","レモンサワー"])(n);
+  const luckOf=(n,day)=>new Function('G','gDay','LUCK',(src.match(/function hmix[\s\S]*?\n}/)[0]+src.match(/function gLuck[\s\S]*?\n}/)[0])+';return gLuck')({today:day},null,["大吉","中吉","小吉","レモンサワー"])(n);
   const jst=t=>new RealDate(t+9*3600e3).toISOString().slice(0,10);
   let dl=1; while(luckOf('たろう',jst(T+dl*864e5))!=='レモンサワー') dl++;
   T+=dl*864e5; E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);
@@ -338,5 +338,27 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(/^レモンサワー！/.test(E.els['g-result'].textContent) && E.els['g-cap'].className==='capsule lemon','on a lemon sour day the capsule turns into a glass: '+E.els['g-result'].textContent+' / '+E.els['g-cap'].className);
   T+=864e5; RND=0.7; E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);
   assert(E.els['g-cap'].className==='capsule','next day it is a capsule again'); RND=0.5;
+  // seven stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
+  const day=n=>new RealDate(T-n*864e5);
+  sheets.gacha.rows.push(['s1',day(9),'はな','draw','s3','',''],['s2',day(8),'はな','draw','s3','',''],['s3',day(7),'はな','draw','s1','','']);
+  assert(post('gachaState',null).result.need===7 && post('gachaState',null).result.players['はな'].stamps===7,'the server asks for seven stamps');
+  H.boot(); await sleep(60);
+  assert(/スタンプ 7 \/ 7/.test(H.els['hm-hero-s'].textContent),'home counts stamps out of seven: '+H.els['hm-hero-s'].textContent);
+  H.els['t-gacha'].h.click(); await sleep(40);
+  assert(H.els['g-exchange'].hidden===false && /^7個で/.test(H.els['g-exchange'].textContent) && H.els['g-dots'].childNodes.length===7,'the exchange opens at seven, with seven dots');
+  H.els['g-exchange'].h.click(); await sleep(60);
+  const sf=H.els['jp-f'].textContent;
+  assert(H.els.jp.hidden===false && H.els.jp.className==='jp mini' && H.els['jp-n'].textContent==='ちいさなおねがい券' && /^(大吉|中吉|小吉)$/.test(sf),'a small ticket is announced with its fortune: '+sf);
+  assert(/スタンプ 0個/.test(H.els['g-stamp-label'].textContent) && allText(H.els['g-tickets']).indexOf('ちいさなおねがい券・'+sf)>=0,'seven stamps are spent and the ticket keeps that fortune');
+  H.els['jp-ok'].h.click();
+  E.boot(); await sleep(60); E.els['t-gacha'].h.click(); await sleep(40);
+  assert(allText(E.els['g-other']).indexOf('ちいさなおねがい券・'+sf)>=0,'the other phone reads the same fortune on it');
+  const st0=post('gachaState',null).result.players['たろう'].stamps;
+  sheets.gacha.rows.push(['s4',day(6),'たろう','exchange',-10,'','']);
+  assert(post('gachaState',null).result.players['たろう'].stamps===st0-10,'an exchange made under the old rule still counts as ten');
+  sheets.gacha.rows.pop();
+  E.store['futari-gacha']=JSON.stringify({members:['たろう'],today:jst(T),players:{'たろう':{stamps:3,drawnToday:false,tickets:[]}}}); E.boot();
+  assert(/スタンプ 3 \/ 10/.test(E.els['hm-hero-s'].textContent),'with a server that does not say, the page still counts to ten');
+  await sleep(60);
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

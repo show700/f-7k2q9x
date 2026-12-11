@@ -218,6 +218,7 @@ function deleteItem(id, pass) {
 /* ---------- ガチャ（1日1回・名前ごと。結果はこのシートの「gacha」に残る） ---------- */
 var G_SHEET = 'gacha';
 var G_HEAD = ['id', '日時', 'なまえ', '種類', '値', 'おねがい', '使った日時'];
+var G_NEED = 7; // 「ちいさなおねがい券」1枚に必要なスタンプの数（前は10。昔の交換の行は -10 のまま数える）
 
 /* ---------- カードに付ける画像（スプレッドシートの中に、文字のかたまりに分けて置く） ---------- */
 var I_SHEET = 'images';
@@ -346,12 +347,12 @@ function gstate_() {
       if (val === 's3') p.stamps += 3;
       if (day_(r[1]) === today) p.drawnToday = val;
     } else if (ev === 'exchange') {
-      p.stamps -= 10;
+      p.stamps -= Math.abs(Number(val)) || 10;
     } else if (ev === 'ticket') {
       p.tickets.push({ id: String(r[0]), size: val === 'big' ? 'big' : 'small', at: ms_(r[1]), usedAt: ms_(r[6]), wish: String(r[5] || '') });
     }
   });
-  return { members: members, today: today, players: players };
+  return { members: members, today: today, players: players, need: G_NEED };
 }
 
 function gachaState(_, pass) {
@@ -402,7 +403,7 @@ function drawGacha(name, pass) {
   }
 }
 
-/** スタンプ10個を「ちいさなおねがい券」1枚に */
+/** スタンプ G_NEED 個を「ちいさなおねがい券」1枚に */
 function exchangeStamps(name, pass) {
   check_(pass);
   name = plain_(name, 10);
@@ -410,10 +411,10 @@ function exchangeStamps(name, pass) {
   lock.waitLock(10000);
   try {
     var p = gstate_().players[name];
-    if (!p || p.stamps < 10) throw new Error('bad request');
+    if (!p || p.stamps < G_NEED) throw new Error('bad request');
     var sh = gsheet_();
     var now = new Date();
-    sh.appendRow([Utilities.getUuid(), now, name, 'exchange', -10, '', '']);
+    sh.appendRow([Utilities.getUuid(), now, name, 'exchange', -G_NEED, '', '']);
     sh.appendRow([Utilities.getUuid(), now, name, 'ticket', 'small', '', '']);
     return gstate_();
   } finally {

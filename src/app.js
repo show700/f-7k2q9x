@@ -678,7 +678,7 @@ if (!hero.hidden) {
 var can = !p || !p.drawnToday;
 hero.className = "hero" + (can ? "" : " drawn");
 $("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
-$("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
+$("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / " + gNeed() + "・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
 }
 var st = $("hm-stats"); st.textContent = "";
@@ -689,7 +689,7 @@ var hn = $("hm-news"); hn.textContent = "";
 $("hm-news-h").hidden = !fresh.length && !asks.length;
 asks.slice(0, 3).forEach(function (w) {
 var pp = el("p", { text: w.who + " からのおねがい：" + w.t.wish });
-pp.appendChild(el("small", { text: [md(w.t.usedAt), w.t.size === "big" ? "おねがい券" : "ちいさなおねがい券"].join("・") }));
+pp.appendChild(el("small", { text: [md(w.t.usedAt), tName(w.t)].join("・") }));
 hn.appendChild(el("button", { type: "button", class: "nrow ask", on: { click: function () { setTab("gacha"); } } }, [el("span", { class: "av", text: w.who.slice(0, 1) }), pp]));
 });
 fresh.slice(0, 6).forEach(function (it) {
@@ -1311,12 +1311,20 @@ function gMe() { var n = myName(); return G && G.members.indexOf(n) >= 0 ? n : "
 function gLabel(v) { return v === "s1" ? "スタンプ1個" : v === "s3" ? "スタンプ3個" : v === "big" ? "おねがい券" : ""; }
 // A single stamp also tells a fortune. It is worked out from the name and the day, so both phones show the same one.
 var LUCK = ["大吉", "中吉", "小吉", "レモンサワー"];
-function gLuck(name) {
-var s = name + "|" + ((G && G.today) || gDay()), h = 2166136261;
+function hmix(s) {
+var h = 2166136261;
 for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
 h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
-return LUCK[(h >>> 0) % LUCK.length];
+return h >>> 0;
 }
+function gLuck(name) {
+return LUCK[hmix(name + "|" + ((G && G.today) || gDay())) % LUCK.length];
+}
+// A small ticket carries a fortune of its own, fixed by the ticket, so it reads the same on both phones.
+function tLuck(t) { return LUCK[hmix("ticket|" + t.id) % 3]; }
+function tName(t) { return t.size === "big" ? "おねがい券" : "ちいさなおねがい券・" + tLuck(t); }
+// How many stamps one small ticket costs. The server says; a server that does not say yet still asks for ten.
+function gNeed() { return (G && G.need) || 10; }
 function gToday(name, v) { return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v); }
 // A wish the other person made with a ticket: on the home screen while it is new, and for three days after.
 function wishes() {
@@ -1384,7 +1392,7 @@ $("who-add").disabled = false;
 }
 function ticketNode(t, mine) {
 var row = el("div", { class: "ticket" + (t.size === "big" ? " big" : "") + (t.usedAt ? " used" : "") });
-var main = el("div", { class: "t-main" }, [el("b", { text: t.size === "big" ? "おねがい券" : "ちいさなおねがい券" })]);
+var main = el("div", { class: "t-main" }, [el("b", { text: tName(t) })]);
 if (t.usedAt) main.appendChild(el("span", { text: md(t.usedAt) + " に使用：" + t.wish }));
 row.appendChild(main);
 if (mine && !t.usedAt) row.appendChild(el("button", { type: "button", class: "ghost", text: "使う", on: { click: function () { useStart(row, t); } } }));
@@ -1417,8 +1425,11 @@ $("g-draw").hidden = !!p.drawnToday;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";
 var dots = $("g-dots");
 dots.textContent = "";
-for (var i = 0; i < 10; i++) dots.appendChild(el("i", { class: i < p.stamps ? "on" : "" }));
-$("g-exchange").hidden = p.stamps < 10;
+var need = gNeed();
+dots.style.gridTemplateColumns = "repeat(" + need + ", 1fr)";
+for (var i = 0; i < need; i++) dots.appendChild(el("i", { class: i < p.stamps ? "on" : "" }));
+$("g-exchange").hidden = p.stamps < need;
+$("g-exchange").textContent = need + "個で「ちいさなおねがい券」と交換";
 var box = $("g-tickets");
 box.textContent = "";
 var mine = p.tickets.slice().sort(function (a, b) { return (a.usedAt ? 1 : 0) - (b.usedAt ? 1 : 0) || b.at - a.at; });
@@ -1470,19 +1481,31 @@ if (bigWin) jackpot();
 else if (!res.already) { buzz(18); if (res.result === "s3") confetti(); }
 }, bigWin ? 2300 : Math.max(0, 1300 - (Date.now() - t0)));
 }
-function jackpot() {
+// One screen for both kinds of ticket: the jackpot in full, a small ticket in a quieter version of it.
+function winShow(mini, title, kicker, name, tag) {
+$("jp").className = "jp" + (mini ? " mini" : "");
+$("jp-t").textContent = title; $("jp-k").textContent = kicker; $("jp-n").textContent = name; $("jp-f").textContent = tag;
 $("jp-s").textContent = gMe() ? gMe() + "さん、おめでとう！" : "おめでとう！";
 $("jp").hidden = false;
+}
+function jackpot() {
+winShow(false, "大当たり！", "10% の大当たり", "おねがい券", "1枚ゲット！");
 buzz([60, 80, 60, 80, 200]);
 confetti(); setTimeout(confetti, 450); setTimeout(confetti, 1000); setTimeout(confetti, 1700);
 }
 async function gExchange() {
 if (gBusy) return;
 gBusy = true;
-try { G = await api("exchangeStamps", gMe()); toast("「ちいさなおねがい券」と交換しました"); } catch (e) { gErr(e); }
+var had = {}, need = gNeed(), got = null;
+G.players[gMe()].tickets.forEach(function (t) { had[t.id] = 1; });
+try {
+G = await api("exchangeStamps", gMe());
+got = G.players[gMe()].tickets.filter(function (t) { return !had[t.id] && t.size !== "big"; })[0] || null;
+} catch (e) { gErr(e); }
 gBusy = false;
 gBar();
-if (G && gMe()) gRender("");
+if (G && gMe()) gRender(got ? "「ちいさなおねがい券」ゲット！" : "");
+if (got) { winShow(true, "ゲット！", "スタンプ" + need + "個と交換", "ちいさなおねがい券", tLuck(got)); buzz(18); confetti(); }
 }
 Array.prototype.forEach.call(TABS, function (t) { $("t-" + t).addEventListener("click", function () { setTab(t); }); });
 $("hm-hero").addEventListener("click", function () { setTab("gacha"); });

@@ -205,6 +205,14 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 @keyframes jpshine { 0% { left: -60%; } 55%, 100% { left: 130%; } }
 .jp-s { margin: 6px 0 0; color: #FFE9B5; font-size: 14px; font-weight: 700; min-height: 1.6em; }
 .jp .primary { flex: none; width: 100%; min-height: 52px; font-size: 17px; background: #FFD23F; box-shadow: 0 5px 0 #B8651E; color: #5A3410; }
+.jp.mini { background: rgba(75,53,42,.6); animation: none; }
+.jp.mini .jp-rays { display: none; }
+.jp.mini .jp-t { font-size: 34px; color: #fff; text-shadow: 0 2px 0 rgba(75,53,42,.5); }
+.jp.mini .jp-ticket { color: var(--ink); background: linear-gradient(135deg, #FFF8EF, #FFD9B0); border: 2px dashed rgba(75,53,42,.35); box-shadow: 0 14px 34px rgba(0,0,0,.28); }
+.jp.mini .jp-ticket b { font-size: 24px; margin: 6px 0 8px; }
+.jp.mini .jp-ticket span { background: var(--ink); color: #fff; font-size: 16px; padding: 5px 22px; }
+.jp.mini .jp-s { color: #fff; }
+.jp.mini .primary { background: var(--apricot); box-shadow: none; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .jp, .jp-rays, .jp-t, .jp-ticket, .jp-ticket i, .capsule.shake.hot { animation: none; } .jp-ticket { transform: rotate(-3deg); } }
 .confetti i { position: absolute; top: 46%; left: 50%; width: 9px; height: 13px; border-radius: 3px; animation: conf 1.1s cubic-bezier(.1,.7,.3,1) both; }
 @keyframes conf { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
@@ -502,7 +510,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 .g-result { margin: 0; text-align: center; font-weight: 700; font-size: 17px; min-height: 1.6em; }
 .g-box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(75,53,42,.05), 0 8px 20px -8px rgba(75,53,42,.14); }
 .g-box .lbl { font-size: 14px; font-weight: 700; }
-.dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+.dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; max-width: 320px; }
 .dots i { aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid var(--apricot); background: var(--paper); }
 .dots i.on { background: var(--apricot); }
 .ticket { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px dashed var(--apricot); border-radius: 12px; padding: 8px 10px; background: var(--paper); }

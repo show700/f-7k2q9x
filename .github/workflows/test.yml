@@ -1,0 +1,24 @@
+# main に送るたびに、組み立て直した index.html がコミットと同じか、テストが通るかを確かめる。
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: index.html は src/ から作ったものと同じか
+        run: |
+          python3 tools/build.py
+          git diff --exit-code -- index.html
+      - name: 画面の動き
+        run: node test/app.test.js | tee out.txt && ! grep -q '^FAIL' out.txt
+      - name: 保存済み画面の仕組み
+        run: node test/sw.test.js | tee out2.txt && ! grep -q '^FAIL' out2.txt

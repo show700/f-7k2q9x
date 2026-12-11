@@ -61,6 +61,7 @@ function clean_(p, base) {
   if ('plan' in p) d.plan = /^\d{4}-\d{2}-\d{2}$/.test(str_(p.plan, 10)) ? p.plan : '';
   if ('done' in p) d.done = p.done === true;
   if ('doneAt' in p) d.doneAt = typeof p.doneAt === 'number' ? p.doneAt : 0;
+  if ('doneOn' in p) d.doneOn = /^\d{4}-\d{2}-\d{2}$/.test(str_(p.doneOn, 10)) ? p.doneOn : '';
   if ('rating' in p) d.rating = typeof p.rating === 'number' ? Math.max(0, Math.min(5, Math.round(p.rating))) : 0;
   if ('comment' in p) d.comment = str_(p.comment, 400);
   if ('doneBy' in p) d.doneBy = str_(p.doneBy, 10);
@@ -111,6 +112,20 @@ function backup_() {
     var olds = ss.getSheets().filter(function (s) { return /^控え_/.test(s.getName()); })
       .sort(function (a, b) { return a.getName().slice(-10) < b.getName().slice(-10) ? -1 : 1; });
     while (olds.length > 28) ss.deleteSheet(olds.shift());
+  } catch (e) {}
+  // 月に1回、長く残す控えも取る（その月の最初の変更の直前の写し。12か月分）
+  try {
+    var ss2 = SpreadsheetApp.getActiveSpreadsheet(), month = day.slice(0, 7);
+    [SHEET, G_SHEET].forEach(function (name) {
+      var sh = ss2.getSheetByName(name);
+      if (!sh || ss2.getSheetByName('月控え_' + name + '_' + month)) return;
+      var copy = sh.copyTo(ss2);
+      copy.setName('月控え_' + name + '_' + month);
+      copy.hideSheet();
+    });
+    var oldm = ss2.getSheets().filter(function (s) { return /^月控え_/.test(s.getName()); })
+      .sort(function (a, b) { return a.getName().slice(-7) < b.getName().slice(-7) ? -1 : 1; });
+    while (oldm.length > 24) ss2.deleteSheet(oldm.shift());
   } catch (e) {}
   // 控えづくりでつまずいても、ごみ箱の片づけは止めない
   try {

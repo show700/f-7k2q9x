@@ -190,7 +190,10 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 #cal-day-h { margin-top: 18px; font-size: 14px; letter-spacing: .04em; color: var(--ink); }
 .nrow .av.p { background: #DDF1E6; color: #2F7A5C; } .nrow .av.d { background: var(--apricot-soft); color: var(--stamp); }
 .cal-add { display: block; width: 100%; margin-top: 4px; padding: 13px; font-weight: 700; }
-#day-list { max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+#day-list, #feed-list { max-height: 52vh; overflow-y: auto; margin-bottom: 12px; }
+.nrow.new { border-color: #FFC9D6; }
+.cal-out { display: block; text-align: center; text-decoration: none; color: var(--ink); padding: 11px; font-weight: 700; font-size: 14px; margin-top: 8px; }
+.cal-out[hidden] { display: none; }
 .mem-big { display: flex; align-items: flex-end; gap: 10px; margin: 2px 2px 4px; }
 .mem-big b { font-weight: 700; font-size: 54px; line-height: 1; color: var(--stamp); }
 .mem-big span { font-weight: 700; font-size: 15px; padding-bottom: 7px; }

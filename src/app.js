@@ -87,6 +87,7 @@ tags: Array.isArray(d.tags) ? d.tags.filter(function (t) { return typeof t === "
 memo: str(d.memo, 300),
 done: d.done === true,
 doneAt: typeof d.doneAt === "number" ? d.doneAt : 0,
+doneOn: /^\d{4}-\d{2}-\d{2}$/.test(d.doneOn) ? d.doneOn : "",
 rating: typeof d.rating === "number" ? Math.max(0, Math.min(5, Math.round(d.rating))) : 0,
 comment: str(d.comment, 400),
 by: str(d.by, 10),
@@ -128,6 +129,12 @@ function planLabel(it) {
 var n = planDays(it);
 if (n === null) return "";
 return planDay(it) + (n === 0 ? " 今日！" : n > 0 ? " あと" + n + "日" : " すぎました");
+}
+// The day we went is a calendar day of its own (doneOn): the planned day when there was one, and it can be corrected.
+// doneAt stays the moment the button was pressed, which is what news is measured by.
+function wentAt(it) {
+if (it.doneOn) return new Date(Number(it.doneOn.slice(0, 4)), Number(it.doneOn.slice(5, 7)) - 1, Number(it.doneOn.slice(8, 10)), 12).getTime();
+return it.doneAt || 0;
 }
 function md(ts) { var d = new Date(ts); return (d.getMonth() + 1) + "/" + d.getDate(); }
 var toastTimer = 0;
@@ -326,9 +333,9 @@ if (ua && pa !== pb) return pa - pb;
 var wa = !a.done && bothWant(a), wb = !b.done && bothWant(b);
 if (wa !== wb) return wa ? -1 : 1;
 if (sortBy === "old") return a.createdAt - b.createdAt;
-if (sortBy === "rating") return (b.rating - a.rating) || (b.doneAt - a.doneAt) || (b.createdAt - a.createdAt);
+if (sortBy === "rating") return (b.rating - a.rating) || (wentAt(b) - wentAt(a)) || (b.createdAt - a.createdAt);
 if (a.done !== b.done) return a.done ? 1 : -1;
-return a.done ? b.doneAt - a.doneAt : b.createdAt - a.createdAt;
+return a.done ? wentAt(b) - wentAt(a) : b.createdAt - a.createdAt;
 });
 }
 function usedTags() {
@@ -384,7 +391,7 @@ if (it.rating || it.comment || it.doneAt) {
 var rv = el("div", { class: "review" });
 if (it.rating) rv.appendChild(starsNode(it.rating));
 if (it.comment) rv.appendChild(el("p", { text: it.comment }));
-if (it.doneAt) rv.appendChild(el("small", { text: md(it.doneAt) + (it.kind === "do" ? " にやった" : " に行った") }));
+if (it.doneAt) rv.appendChild(el("small", { text: md(wentAt(it)) + (it.kind === "do" ? " にやった" : " に行った") }));
 card.appendChild(rv);
 }
 }
@@ -503,6 +510,7 @@ $("trash-view").hidden = which !== "trash";
 $("opt-view").hidden = which !== "opt";
 $("info-view").hidden = which !== "info";
 $("day-view").hidden = which !== "day";
+$("feed-view").hidden = which !== "feed";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
@@ -787,7 +795,7 @@ function calMap() {
 var map = {};
 function put(k, what, it) { (map[k] = map[k] || { plan: [], done: [] })[what].push(it); }
 items.forEach(function (it) {
-if (it.done) { if (it.doneAt) put(ymd(new Date(it.doneAt)), "done", it); }
+if (it.done) { if (wentAt(it)) put(ymd(new Date(wentAt(it))), "done", it); }
 else if (it.plan) put(it.plan, "plan", it);
 });
 return map;
@@ -866,9 +874,41 @@ $("mv-mem").addEventListener("click", function () { calView("mem"); });
 $("cal-prev").addEventListener("click", function () { calGo(cal.y, cal.m - 1); });
 $("cal-next").addEventListener("click", function () { calGo(cal.y, cal.m + 1); });
 $("cal-today").addEventListener("click", function () { var n = new Date(); calGo(n.getFullYear(), n.getMonth(), ymd(n)); });
+// ---- what has happened lately, for both of us: news that has left the home screen can be read again here ----
+function feed() {
+var out = [];
+items.forEach(function (it) {
+if (it.createdAt) out.push({ at: it.createdAt, who: it.by, text: it.title + " を追加", it: it });
+if (it.done && it.doneAt) out.push({ at: it.doneAt, who: it.doneBy, text: it.title + (it.kind === "do" ? " をやった" : " に行った") + (it.rating ? " " + "★★★★★".slice(0, it.rating) : ""), it: it });
+if (it.reviewAt && it.comment) out.push({ at: it.reviewAt, who: it.reviewBy, text: it.title + " に感想", it: it });
+});
+if (G) G.members.forEach(function (m) {
+var other = G.members.filter(function (x) { return x !== m; })[0] || "";
+G.players[m].tickets.forEach(function (t) {
+out.push({ at: t.at, who: m, text: t.size === "big" ? "大当たり！「おねがい券」をゲット" : "「ちいさなおねがい券」と交換" });
+if (t.usedAt) out.push({ at: t.usedAt, who: m, text: "おねがい：" + t.wish });
+if (t.doneAt) out.push({ at: t.doneAt, who: other, text: "おねがいを叶えた：" + t.wish });
+});
+});
+return out.filter(function (e) { return e.at > 0; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 40);
+}
+function openFeed() {
+var list = $("feed-list"), rows = feed(), cur = "";
+list.textContent = "";
+if (!rows.length) list.appendChild(el("p", { class: "hint", text: "まだ、できごとがありません。" }));
+rows.forEach(function (e) {
+var d = new Date(e.at), key = d.getFullYear() + "年" + (d.getMonth() + 1) + "月";
+if (key !== cur) { cur = key; list.appendChild(el("div", { class: "mem-h", text: key })); }
+var pp = el("p", { text: e.text });
+pp.appendChild(el("small", { text: [e.who, md(e.at)].filter(Boolean).join("・") }));
+list.appendChild(el("button", { type: "button", class: "nrow" + (e.at > seenAt && e.who !== myName() ? " new" : ""), on: { click: function () { if (e.it) openDetail(e.it); else { closeSheet(); setTab("gacha"); } } } }, [el("span", { class: "av", text: (e.who || "？").slice(0, 1) }), pp]));
+});
+openSheet("feed", "お知らせ");
+}
+$("hm-feed").addEventListener("click", openFeed);
 function renderMem() {
 var box = $("mem-body"); box.textContent = "";
-var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: it.doneAt || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
+var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: wentAt(it) || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
 if (!loaded) { box.appendChild(el("div", { class: "skel" })); return; }
 if (!done.length) {
 var e0 = el("p", { class: "empty" }, [el("b", { text: "まだ思い出がありません" })]);
@@ -926,8 +966,14 @@ rv.hidden = !(it.done && (it.rating || it.comment || it.doneAt));
 if (!rv.hidden) {
 if (it.rating) rv.appendChild(starsNode(it.rating));
 if (it.comment) rv.appendChild(el("p", { text: it.comment }));
-if (it.doneAt) rv.appendChild(el("small", { text: md(it.doneAt) + (it.kind === "do" ? " にやった" : " に行った") }));
+if (it.doneAt) rv.appendChild(el("small", { text: md(wentAt(it)) + (it.kind === "do" ? " にやった" : " に行った") }));
 }
+$("d-went-row").hidden = !it.done || readOnly;
+$("d-went").value = it.done && wentAt(it) ? ymd(new Date(wentAt(it))) : "";
+$("d-went").max = ymd(new Date());
+var co = $("d-cal");
+co.hidden = !it.plan || it.done;
+if (!co.hidden) calLink(co, it);
 var w = $("d-want"), both = bothWant(it), mine = it.want.indexOf(myName()) >= 0;
 w.hidden = it.done || readOnly;
 w.className = "want d-want" + (both ? " both" : "");
@@ -1108,7 +1154,9 @@ openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行った
 function setDone(it) {
 justDone = it.id;
 buzz(15);
-var p = { done: true, doneAt: Date.now(), doneBy: myName() };
+// If a day was planned and has come, that is the day we went; otherwise today.
+var today = ymd(new Date());
+var p = { done: true, doneAt: Date.now(), doneBy: myName(), doneOn: it.plan && it.plan <= today ? it.plan : today };
 patchLocal(it.id, p);
 if (filter.status === "todo") filter.status = "all";
 enqueue({ fn: "saveItem", arg: Object.assign({ id: it.id }, p) });
@@ -1164,7 +1212,7 @@ saveCache(); closeSheet(); render();
 if (p.reviewAt) { toast("✓ 感想をのこしました"); buzz(12); }
 }
 function undoDone(id) {
-var p = { done: false, doneAt: 0, doneBy: "" };
+var p = { done: false, doneAt: 0, doneBy: "", doneOn: "" };
 if (!patchLocal(id, p)) return;
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
@@ -1795,6 +1843,30 @@ $("vw-img").addEventListener("click", function () { $("vw-stage").className = $(
 $("trash-open").addEventListener("click", function () { renderTrash(); openSheet("trash", "ごみ箱"); });
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
+$("d-went").addEventListener("change", function () {
+var it = detailItem(), v = $("d-went").value;
+if (!it || !it.done || readOnly || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v > ymd(new Date()) || v === it.doneOn) { renderDetail(); return; }
+patchLocal(it.id, { doneOn: v });
+enqueue({ fn: "saveItem", arg: { id: it.id, doneOn: v } });
+saveCache(); render(); renderDetail(); if (tab === "mem") { renderCal(); renderMem(); }
+buzz(12); toast("✓ 行った日を " + md(wentAt(detailItem())) + " にしました");
+});
+// Hand the planned day to the phone's own calendar, which can remind; this app cannot.
+// iPhone gets a calendar file to open, everything else a ready-filled Google Calendar page.
+function calLink(a, it) {
+var d0 = it.plan.replace(/-/g, ""), n = planDate(it); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+var d1 = ymd(n).replace(/-/g, ""), note = [it.memo, it.url].filter(Boolean).join("\n");
+var ios = /iPhone|iPad|iPod/.test((navigator && navigator.userAgent) || "");
+if (!ios) {
+a.removeAttribute("download");
+a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(it.title) + "&dates=" + d0 + "/" + d1 + (note ? "&details=" + encodeURIComponent(note) : "");
+return;
+}
+var esc = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); };
+var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//futari//list//JA", "BEGIN:VEVENT", "UID:" + it.id + "@futari", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART;VALUE=DATE:" + d0, "DTEND;VALUE=DATE:" + d1, "SUMMARY:" + esc(it.title)].concat(note ? ["DESCRIPTION:" + esc(note)] : [], ["END:VEVENT", "END:VCALENDAR"]).join("\r\n");
+a.setAttribute("download", "yotei.ics");
+a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+}
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
 $("pick-btn2").addEventListener("click", showPick);
 $("g-draw").addEventListener("click", gDraw);

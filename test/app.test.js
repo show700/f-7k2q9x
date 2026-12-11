@@ -488,5 +488,36 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(/ on/.test(cells()[jd.getUTCDate()-1].className),'the today button comes back');
   E.els['mv-mem'].h.click();
   assert(E.els['cal-view'].hidden===true && E.els['mem-body'].hidden===false,'memories are one tap away');
+  // the day we went is the planned day, and can be corrected; the phone's calendar can take a planned day
+  const dayStr=t=>new RealDate(t+9*3600e3).toISOString().slice(0,10), past=dayStr(T-2*864e5);
+  post('saveItem',{id:'wentday-1',create:true,title:'おとといのよてい',kind:'place',by:'はな',createdAt:T-5*864e5,plan:past});
+  E.boot(); await sleep(80);
+  const openCard=async title=>{E.els['t-list'].h.click(); const c=findNode(E.els.list,n=>/^card/.test(n.className||'')&&allText(n).indexOf(title)>=0); T+=1000; c.h.click({target:{closest:()=>null}}); await sleep(20)};
+  await openCard('おとといのよてい');
+  assert(E.els['d-cal'].hidden===false && /^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&text=/.test(E.els['d-cal'].href) && E.els['d-cal'].href.indexOf('dates='+past.replace(/-/g,'')+'/'+dayStr(T-864e5).replace(/-/g,''))>0,'a planned card offers a filled-in calendar entry: '+E.els['d-cal'].href);
+  E.els['d-check'].h.click(); await sleep(80);
+  const stored=()=>JSON.parse(sheets.items.rows.find(r=>r[0]==='wentday-1')[4]);
+  assert(stored().done===true && stored().doneOn===past && Math.abs(stored().doneAt-T)<5000,'marking it done records the planned day as the day we went: '+stored().doneOn);
+  E.els.backdrop.hidden=true; E.els['t-mem'].h.click();
+  const cellOf=key=>{const d=+key.slice(8); return cells()[d-1]};
+  if(past.slice(0,7)===dayStr(T).slice(0,7)) assert(cellOf(past).childNodes[1].childNodes.some(n=>n.className==='d') ,'the calendar puts the dot on that day, not on today');
+  await openCard('おとといのよてい');
+  assert(E.els['d-went-row'].hidden===false && E.els['d-went'].value===past && E.els['d-cal'].hidden===true,'a done card shows the day we went');
+  const fix=dayStr(T-864e5); E.els['d-went'].value=fix; E.els['d-went'].h.change(); await sleep(80);
+  assert(stored().doneOn===fix,'and it can be corrected: '+stored().doneOn);
+  E.els['d-went'].value=dayStr(T+864e5); E.els['d-went'].h.change(); await sleep(60);
+  assert(stored().doneOn===fix && E.els['d-went'].value===fix,'but not to a day that has not come');
+  E.els.backdrop.hidden=true;
+  // news that has left home can be read again
+  E.store['futari-seen']=String(T+1000); E.boot(); await sleep(80);
+  assert(!/おとといのよてい/.test(allText(E.els['hm-news'])),'old news is gone from home');
+  E.els['hm-feed'].h.click();
+  assert(E.els['feed-view'].hidden===false && /おとといのよてい に行った/.test(allText(E.els['feed-list'])) && /おとといのよてい を追加/.test(allText(E.els['feed-list'])) && /おねがい：肩もみ/.test(allText(E.els['feed-list'])) && /おねがいを叶えた：肩もみ/.test(allText(E.els['feed-list'])),'the news sheet keeps the recent history of both people');
+  E.els.backdrop.hidden=true;
+  // once a month a longer-lived copy is kept as well
+  const mk=()=>Object.keys(sheets).filter(n=>/^月控え_items_/.test(n));
+  assert(mk().length>=1 && mk().every(n=>/^月控え_items_\d{4}-\d{2}$/.test(n)) && new Set(mk()).size===mk().length,'a monthly copy exists, one per month: '+mk().join(','));
+  const m0=mk().length; delete props.backupDay; post('saveItem',{id:'wentday-1',memo:'x'});
+  assert(mk().length===m0,'the same month is not copied twice');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })().catch(e=>{console.log('FAIL the test run stopped early: '+(e&&e.stack||e));process.exit(1)});

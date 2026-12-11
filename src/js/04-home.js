@@ -44,6 +44,17 @@ coming.slice(1, 4).concat(missed.slice(-2)).forEach(function (it) {
 var late = planDays(it) < 0;
 var pp = el("p", { text: it.title });
 pp.appendChild(el("small", { text: late ? planDay(it) + " の予定・もう行った？" : planLabel(it) }));
+if (late && !readOnly) {
+// A day that has passed is settled right here: we went, it moves, or the day comes off.
+pp.addEventListener("click", function () { openDetail(it); });
+var acts = el("div", { class: "acts" }, [
+el("button", { type: "button", class: "ok", text: "行った！", on: { click: function () { onCheck(it); } } }),
+el("button", { type: "button", class: "ok plain", text: "日を変える", on: { click: function () { openMove(it); } } }),
+el("button", { type: "button", class: "ok plain", text: "日にちを消す", on: { click: function () { planOn(it.id, ""); } } })
+]);
+hp.appendChild(el("div", { class: "nrow late" }, [el("span", { class: "av", text: "？" }), pp, acts]));
+return;
+}
 hp.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av", text: late ? "？" : String(planDays(it)) }), pp]));
 });
 var hero = $("hm-hero"), p = G && gMe() ? G.players[gMe()] : null;

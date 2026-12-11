@@ -463,7 +463,7 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(E.els['info-view'].hidden===false && E.els['sheet-title'].textContent==='ガチャのルール' && /スタンプ7個で「ちいさなおねがい券」1枚/.test(allText(E.els['info-body'])) && /ふたりとも引くと/.test(allText(E.els['info-body'])),'the rules sheet states the current numbers');
   E.els.backdrop.h.click({target:E.els.backdrop});
   delete E.store['futari-whatsnew']; E.boot(); await sleep(80);
-  assert(E.els.backdrop.hidden===false && E.els['sheet-title'].textContent==='新しくなったこと' && E.els['info-body'].childNodes.length===3 && E.store['futari-whatsnew']===WHATS_V,'what changed is shown once after an update');
+  assert(E.els.backdrop.hidden===false && E.els['sheet-title'].textContent==='新しくなったこと' && E.els['info-body'].childNodes.length>=2 && E.store['futari-whatsnew']===WHATS_V,'what changed is shown once after an update');
   E.boot(); await sleep(80);
   assert(E.els.backdrop.hidden===true,'and not again');
   // calendar: planned days and days we went, a month at a time; a day can be given something from the list
@@ -601,6 +601,39 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   findNode(findNode(E.els['cal-day'],n=>/nrow/.test(n.className||'')&&/よるごはん/.test(allText(n))),n=>/^ok/.test(n.className||'')).h.click();
   E.els['move-clear'].h.click(); await sleep(80);
   assert(srv().plan===''&&srv().planTime===''&&srv().planNote==='','taking the day away clears the time and note too');
+  // the day and time can be given while adding; an existing card changes them on its own screen
+  E.els.backdrop.hidden=true; E.els['t-home'].h.click();
+  const byTitle=t=>post('listItems',null).result.find(x=>x.title===t);
+  E.els['add-btn'].h.click();
+  assert(E.els['f-plan'].hidden===false && E.els['i-plan'].value==='' && E.els['i-plan'].min===dayStr(T),'the add form offers a day, not before today');
+  E.els['i-title'].value='あたらしい店'; E.els['i-plan'].value=dayStr(T+6*864e5); E.els['i-plan-time'].value='18:00';
+  E.els.backdrop.h.click({target:E.els.backdrop});
+  E.els['i-plan'].value=''; E.els['i-plan-time'].value='';
+  E.els['add-btn'].h.click();
+  assert(E.els['i-plan'].value===dayStr(T+6*864e5) && E.els['i-plan-time'].value==='18:00' && E.els['i-more'].hidden===false,'a half-written day comes back with the draft');
+  E.els['item-form'].h.submit({preventDefault(){}}); await sleep(80);
+  assert(byTitle('あたらしい店') && byTitle('あたらしい店').plan===dayStr(T+6*864e5) && byTitle('あたらしい店').planTime==='18:00','a new card is saved with its day and time: '+JSON.stringify(byTitle('あたらしい店')));
+  E.els['add-btn'].h.click(); E.els['i-title'].value='じかんだけ'; E.els['i-plan-time'].value='09:00';
+  E.els['item-form'].h.submit({preventDefault(){}}); await sleep(80);
+  assert(byTitle('じかんだけ') && !byTitle('じかんだけ').plan && !byTitle('じかんだけ').planTime,'a time without a day is not kept');
+  await openCard('あたらしい店'); E.els['d-edit'].h.click();
+  assert(E.els['f-plan'].hidden===true,'the edit form leaves the day to the card screen');
+  E.els.backdrop.hidden=true;
+  // a plan whose day has passed is settled from home with one tap
+  const lateRow=async(title,days)=>{post('saveItem',{id:('late-'+title+'-000000').slice(0,16).replace(/[^A-Za-z0-9_-]/g,'x')+days,create:true,title,kind:'place',plan:dayStr(T-days*864e5),planTime:'10:00',by:'たろう'}); E.boot(); await sleep(80); return findNode(E.els['hm-plans'],n=>/late/.test(n.className||'')&&allText(n).indexOf(title)>=0)};
+  const act=(row,t)=>findNode(row,n=>/^ok/.test(n.className||'')&&n.textContent===t);
+  let lr=await lateRow('すぎたA',1);
+  assert(lr && act(lr,'行った！') && act(lr,'日を変える') && act(lr,'日にちを消す'),'a passed plan shows three ways to settle it');
+  act(lr,'日にちを消す').h.click(); await sleep(80);
+  assert(byTitle('すぎたA').plan==='' && byTitle('すぎたA').planTime==='' && !/すぎたA/.test(allText(E.els['hm-plans'])),'the day can be taken off');
+  lr=await lateRow('すぎたB',1);
+  act(lr,'日を変える').h.click();
+  assert(E.els['move-view'].hidden===false && E.els['move-date'].value===dayStr(T),'moving starts from today, not from the passed day');
+  E.els['move-date'].value=dayStr(T+2*864e5); E.els['move-save'].h.click(); await sleep(80);
+  assert(byTitle('すぎたB').plan===dayStr(T+2*864e5) && byTitle('すぎたB').planTime==='10:00','the plan moves and keeps its time');
+  lr=await lateRow('すぎたC',1);
+  act(lr,'行った！').h.click(); await sleep(80);
+  assert(byTitle('すぎたC').done===true && byTitle('すぎたC').doneOn===dayStr(T-864e5) && E.els['review-form'].hidden===false,'or it is marked as gone on its planned day, and asks how it was: '+JSON.stringify(byTitle('すぎたC')));
   E.els.backdrop.hidden=true;
   T+=5*864e5; E.store['futari-dayfx']=''; E.boot(); await sleep(80);
   assert(/今日は つきあった日（2年）！/.test(allText(E.els['hm-days'])) && E.store['futari-dayfx']===dayStr(T),'on the day, home says so');

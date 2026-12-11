@@ -234,6 +234,10 @@ if (!title) { $("i-err").textContent = "なまえを入れてください。"; r
 var data = { title: title, url: url, insta: insta, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
 // Only a new card says who I am; fixing the other person's card must not turn me into them.
 try { if (data.by && !form.id && !myName()) localStorage.setItem("futari-me", data.by); } catch (e) {}
+if (!form.id) {
+var pl = $("i-plan").value, pt = $("i-plan-time").value;
+if (/^\d{4}-\d{2}-\d{2}$/.test(pl)) { data.plan = pl; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(pt)) data.planTime = pt; }
+}
 if (form.id) {
 var id = form.id;
 patchLocal(id, data);

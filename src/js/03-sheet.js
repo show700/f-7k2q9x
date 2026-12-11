@@ -83,15 +83,16 @@ function draftRead() { try { return JSON.parse(localStorage.getItem("futari-draf
 function draftClear() { try { localStorage.removeItem("futari-draft"); } catch (e) {} }
 function draftKeep() {
 if (form.id || form.saved || $("item-form").hidden) return;
-var d = { url: $("i-url").value.trim(), insta: $("i-insta").value.trim(), title: $("i-title").value.trim(), memo: $("i-memo").value.trim(), yomi: $("i-yomi").value.trim(), kind: form.kind, tags: form.tags.slice(), extraTags: form.extraTags.slice() };
-if (!(d.url || d.insta || d.title || d.memo || d.yomi || d.tags.length)) { draftClear(); return; }
+var d = { url: $("i-url").value.trim(), insta: $("i-insta").value.trim(), title: $("i-title").value.trim(), memo: $("i-memo").value.trim(), yomi: $("i-yomi").value.trim(), plan: $("i-plan").value, planTime: $("i-plan-time").value, kind: form.kind, tags: form.tags.slice(), extraTags: form.extraTags.slice() };
+if (!(d.url || d.insta || d.title || d.memo || d.yomi || d.plan || d.tags.length)) { draftClear(); return; }
 try { localStorage.setItem("futari-draft", JSON.stringify(d)); } catch (e) {}
 }
 function draftFill(d) {
 $("i-url").value = d.url || ""; $("i-insta").value = d.insta || ""; $("i-title").value = d.title || ""; $("i-memo").value = d.memo || ""; $("i-yomi").value = d.yomi || "";
+$("i-plan").value = /^\d{4}-\d{2}-\d{2}$/.test(d.plan) ? d.plan : ""; $("i-plan-time").value = d.plan && /^\d{2}:\d{2}$/.test(d.planTime) ? d.planTime : "";
 form.kind = d.kind || form.kind; form.tags = (d.tags || []).slice(0, 12); form.extraTags = (d.extraTags || []).slice(0, 12);
 $("i-maps").hidden = !!d.url;
-setMore(!!(d.insta || d.memo || d.yomi || form.tags.length));
+setMore(!!(d.insta || d.memo || d.yomi || d.plan || form.tags.length));
 setSeg("i-kind", form.kind); renderFormTags();
 }
 function openForm(it, blank) {
@@ -109,6 +110,8 @@ $("i-title").value = it && !noName(it) ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
 $("i-yomi").value = it ? it.yomi : "";
 $("i-newtag").value = "";
+// The day (and time) can be set while adding; an existing card changes them on its own screen.
+$("i-plan").value = ""; $("i-plan-time").value = ""; $("i-plan").min = ymd(new Date()); $("f-plan").hidden = !!it;
 $("i-by").value = it ? it.by : myName();
 form.auto = false;
 setMore(!!it);

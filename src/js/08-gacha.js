@@ -191,10 +191,14 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12d";
+var WHATS_V = "2026-12-12e";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+{ day: "2026-12-12", title: "追加するときに行く日、過ぎた予定の片づけ", lines: [
+"追加で行く日：追加の画面の「くわしく」で、行く日と時間を最初から入れられます。",
+"過ぎた予定：日が過ぎた予定は、ホームから「行った！」「日を変える」「日にちを消す」を1回で選べます。"
+] },
 { day: "2026-12-12", title: "予定の時間と、記念日の変更", lines: [
 "予定に時間とひとこと：カードの「行く日」を決めると、時間と「駅で待ち合わせ」などのひとことを入れられます。スマホのカレンダーにも時間入りで入ります。",
 "カレンダーから日を変える：カレンダーで日を押して出る予定の「日を変える」から、別の日に移したり、日にちを消したりできます。",

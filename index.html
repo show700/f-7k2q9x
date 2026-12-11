@@ -168,7 +168,7 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .trow button { flex: none; border: 0; background: var(--apricot-soft); border-radius: var(--r-pill); font-weight: 700; font-size: 13.5px; padding: 8px 16px; min-height: 44px; }
 #who-view .chip { font-size: 17px; padding: 16px 22px; min-height: 56px; font-weight: 700; }
 #who-view .pick { justify-content: center; gap: 12px; }
-.d-plan input, .field input[type="date"] { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 12px; font-size: 16px; }
+.d-plan input, .field input[type="date"], .plan-more input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 12px; font-size: 16px; }
 .hm-stats { display: flex; margin-top: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 1px 2px rgba(75,53,42,.05); }
 .hm-stats button { flex: 1; text-align: left; background: transparent; border: 0; padding: 14px 16px; }
 .hm-stats button + button { border-left: 1px solid var(--line); }
@@ -183,10 +183,13 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .nrow .ok { flex: none; border: 0; border-radius: var(--r-pill); background: #FF7C9C; color: #fff; font-weight: 700; font-size: 12.5px; padding: 8px 13px; min-height: 36px; white-space: nowrap; }
 .nrow .ok.sure { background: var(--ink); }
 .nrow .ok.plain { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
-.plan-more { display: flex; gap: 8px; margin-top: 8px; }
+.plan-more { display: flex; gap: 8px; }
+.d-plan .plan-more { margin-top: 8px; }
 .plan-more[hidden] { display: none; }
 .plan-more input[type="time"] { flex: none; width: 118px; }
-.plan-more input[type="text"] { flex: 1; min-width: 0; }
+.plan-more input[type="text"], .plan-more input[type="date"] { flex: 1; min-width: 0; }
+.nrow.late { flex-wrap: wrap; }
+.nrow .acts { flex-basis: 100%; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .nrow .av { width: 36px; height: 36px; border-radius: 50%; background: #FFD9E2; color: #E4476B; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
 .nrow p { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .nrow p small { display: block; color: var(--muted); font-size: 11.5px; }
@@ -734,7 +737,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <input type="text" id="i-title" maxlength="80" placeholder="お店・場所・やりたいこと" autocomplete="off">
 </div>
 <p class="hint" id="i-sum"></p>
-<button type="button" class="more-btn" id="i-more-btn">くわしく（種類・タグ・メモ）</button>
+<button type="button" class="more-btn" id="i-more-btn">くわしく（種類・タグ・行く日・メモ）</button>
 <div id="i-more" hidden>
 <div class="field">
 <span class="lbl">種類</span>
@@ -751,6 +754,10 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <input type="text" id="i-newtag" maxlength="12" placeholder="新しいタグ" autocomplete="off" aria-label="新しいタグ">
 <button type="button" id="i-newtag-btn">タグを足す</button>
 </div>
+</div>
+<div class="field" id="f-plan">
+<label for="i-plan">行く日（決まっていれば）</label>
+<div class="plan-more"><input type="date" id="i-plan"><input type="time" id="i-plan-time" aria-label="時間"></div>
 </div>
 <div class="field">
 <label for="i-memo">メモ</label>
@@ -1555,15 +1562,16 @@ function draftRead() { try { return JSON.parse(localStorage.getItem("futari-draf
 function draftClear() { try { localStorage.removeItem("futari-draft"); } catch (e) {} }
 function draftKeep() {
 if (form.id || form.saved || $("item-form").hidden) return;
-var d = { url: $("i-url").value.trim(), insta: $("i-insta").value.trim(), title: $("i-title").value.trim(), memo: $("i-memo").value.trim(), yomi: $("i-yomi").value.trim(), kind: form.kind, tags: form.tags.slice(), extraTags: form.extraTags.slice() };
-if (!(d.url || d.insta || d.title || d.memo || d.yomi || d.tags.length)) { draftClear(); return; }
+var d = { url: $("i-url").value.trim(), insta: $("i-insta").value.trim(), title: $("i-title").value.trim(), memo: $("i-memo").value.trim(), yomi: $("i-yomi").value.trim(), plan: $("i-plan").value, planTime: $("i-plan-time").value, kind: form.kind, tags: form.tags.slice(), extraTags: form.extraTags.slice() };
+if (!(d.url || d.insta || d.title || d.memo || d.yomi || d.plan || d.tags.length)) { draftClear(); return; }
 try { localStorage.setItem("futari-draft", JSON.stringify(d)); } catch (e) {}
 }
 function draftFill(d) {
 $("i-url").value = d.url || ""; $("i-insta").value = d.insta || ""; $("i-title").value = d.title || ""; $("i-memo").value = d.memo || ""; $("i-yomi").value = d.yomi || "";
+$("i-plan").value = /^\d{4}-\d{2}-\d{2}$/.test(d.plan) ? d.plan : ""; $("i-plan-time").value = d.plan && /^\d{2}:\d{2}$/.test(d.planTime) ? d.planTime : "";
 form.kind = d.kind || form.kind; form.tags = (d.tags || []).slice(0, 12); form.extraTags = (d.extraTags || []).slice(0, 12);
 $("i-maps").hidden = !!d.url;
-setMore(!!(d.insta || d.memo || d.yomi || form.tags.length));
+setMore(!!(d.insta || d.memo || d.yomi || d.plan || form.tags.length));
 setSeg("i-kind", form.kind); renderFormTags();
 }
 function openForm(it, blank) {
@@ -1581,6 +1589,8 @@ $("i-title").value = it && !noName(it) ? it.title : "";
 $("i-memo").value = it ? it.memo : "";
 $("i-yomi").value = it ? it.yomi : "";
 $("i-newtag").value = "";
+// The day (and time) can be set while adding; an existing card changes them on its own screen.
+$("i-plan").value = ""; $("i-plan-time").value = ""; $("i-plan").min = ymd(new Date()); $("f-plan").hidden = !!it;
 $("i-by").value = it ? it.by : myName();
 form.auto = false;
 setMore(!!it);
@@ -1714,6 +1724,17 @@ coming.slice(1, 4).concat(missed.slice(-2)).forEach(function (it) {
 var late = planDays(it) < 0;
 var pp = el("p", { text: it.title });
 pp.appendChild(el("small", { text: late ? planDay(it) + " の予定・もう行った？" : planLabel(it) }));
+if (late && !readOnly) {
+// A day that has passed is settled right here: we went, it moves, or the day comes off.
+pp.addEventListener("click", function () { openDetail(it); });
+var acts = el("div", { class: "acts" }, [
+el("button", { type: "button", class: "ok", text: "行った！", on: { click: function () { onCheck(it); } } }),
+el("button", { type: "button", class: "ok plain", text: "日を変える", on: { click: function () { openMove(it); } } }),
+el("button", { type: "button", class: "ok plain", text: "日にちを消す", on: { click: function () { planOn(it.id, ""); } } })
+]);
+hp.appendChild(el("div", { class: "nrow late" }, [el("span", { class: "av", text: "？" }), pp, acts]));
+return;
+}
 hp.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av", text: late ? "？" : String(planDays(it)) }), pp]));
 });
 var hero = $("hm-hero"), p = G && gMe() ? G.players[gMe()] : null;
@@ -1852,14 +1873,15 @@ openSheet("day", (Number(key.slice(5, 7))) + "月" + Number(key.slice(8, 10)) + 
 var moveId = null;
 function openMove(it) {
 moveId = it.id;
-$("move-date").value = it.plan; $("move-date").min = ymd(new Date());
+var t0 = ymd(new Date());
+$("move-date").value = it.plan < t0 ? t0 : it.plan; $("move-date").min = t0;
 openSheet("move", it.title);
 }
 $("move-save").addEventListener("click", function () {
 var v = $("move-date").value, it = items.find(function (x) { return x.id === moveId; });
 if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
 closeSheet();
-if (v !== it.plan) { planOn(it.id, v); calGo(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, v); }
+if (v !== it.plan) { planOn(it.id, v); if (tab === "mem") calGo(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, v); }
 });
 $("move-clear").addEventListener("click", function () { var id = moveId; closeSheet(); if (id) planOn(id, ""); });
 function planOn(id, v) {
@@ -2272,6 +2294,10 @@ if (!title) { $("i-err").textContent = "なまえを入れてください。"; r
 var data = { title: title, url: url, insta: insta, kind: form.kind, tags: form.tags.slice(0, 12), memo: $("i-memo").value.trim().slice(0, 300), yomi: $("i-yomi").value.trim().slice(0, 80), by: $("i-by").value.trim().slice(0, 10) };
 // Only a new card says who I am; fixing the other person's card must not turn me into them.
 try { if (data.by && !form.id && !myName()) localStorage.setItem("futari-me", data.by); } catch (e) {}
+if (!form.id) {
+var pl = $("i-plan").value, pt = $("i-plan-time").value;
+if (/^\d{4}-\d{2}-\d{2}$/.test(pl)) { data.plan = pl; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(pt)) data.planTime = pt; }
+}
 if (form.id) {
 var id = form.id;
 patchLocal(id, data);
@@ -2802,10 +2828,14 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12d";
+var WHATS_V = "2026-12-12e";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+{ day: "2026-12-12", title: "追加するときに行く日、過ぎた予定の片づけ", lines: [
+"追加で行く日：追加の画面の「くわしく」で、行く日と時間を最初から入れられます。",
+"過ぎた予定：日が過ぎた予定は、ホームから「行った！」「日を変える」「日にちを消す」を1回で選べます。"
+] },
 { day: "2026-12-12", title: "予定の時間と、記念日の変更", lines: [
 "予定に時間とひとこと：カードの「行く日」を決めると、時間と「駅で待ち合わせ」などのひとことを入れられます。スマホのカレンダーにも時間入りで入ります。",
 "カレンダーから日を変える：カレンダーで日を押して出る予定の「日を変える」から、別の日に移したり、日にちを消したりできます。",

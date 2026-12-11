@@ -22,3 +22,5 @@ jobs:
         run: node test/app.test.js | tee out.txt && ! grep -q '^FAIL' out.txt
       - name: 保存済み画面の仕組み
         run: node test/sw.test.js | tee out2.txt && ! grep -q '^FAIL' out2.txt
+      - name: 本物のブラウザでの配置と操作
+        run: python3 test/browser.test.py | tee out3.txt && ! grep -q '^FAIL' out3.txt

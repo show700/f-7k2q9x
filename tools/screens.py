@@ -48,6 +48,7 @@ SCREENS = {
     "detail_plan": f'{G}("t-list").click();Array.prototype.filter.call(document.querySelectorAll(".card"),function(c){{return c.textContent.indexOf("美ら海")>=0}})[0].click()',
     "anniversary_edit": f'{G}("t-mem").click();{G}("ann-open").click();document.querySelector("#ann-list .nrow").click()',
     "calendar_move": f'{G}("t-mem").click();{G}("cal-next").click();var b=null,c=document.querySelectorAll(".cd:not(.off)");for(var i=0;i<c.length&&!b;i++){{c[i].click();b=document.querySelector("#cal-day .ok.plain")}}if(b)b.click()',
+    "add_plan": f'{G}("add-btn").click();{G}("i-more-btn").click();{G}("i-plan").value="2026-12-19";{G}("i-plan-time").value="18:30";{G}("i-plan").scrollIntoView()',
     "rules": f'{G}("t-gacha").click();{G}("g-rules").click()',
     "who": "WHO",
     "lock": "LOCK",
@@ -55,25 +56,35 @@ SCREENS = {
 FREEZE = "<style>*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>"
 
 
-def shoot(page_path, out_dir):
-    page = pathlib.Path(page_path).read_text(encoding="utf-8")
+def mock_for(page):
+    """The sample data and fake server, with the once-per-update note marked as already seen."""
     mock = (root / "tools" / "preview_mock.js").read_text(encoding="utf-8")
-    # The once-per-update note would cover every screen; mark it as already seen for this page's version.
     seen = re.search(r'var WHATS_V = "([^"]+)"', page)
     if seen:
         mock += '\ntry{localStorage.setItem("futari-whatsnew","%s")}catch(e){}' % seen.group(1)
+    return mock
+
+
+def build(page, mock, action, head="", tail=""):
+    """One screen as a page of its own: the app with sample data, then `action` once it has loaded.
+    `head` runs before the app, `tail` after the action is set up (test/browser.test.py uses both)."""
+    if action == "WHO":
+        mock, action = mock.replace('localStorage.setItem("futari-me","たろう");', 'localStorage.removeItem("futari-me");'), ""
+    if action == "LOCK":
+        mock, action = mock.replace('localStorage.setItem("futari-pass","x");', 'localStorage.removeItem("futari-pass");'), ""
+    at = page.index("<script>")
+    return (page[:at] + FREEZE + "<script>\n" + mock + head + "</script>" + page[at:]
+            + f"<script>setTimeout(function(){{{action}}},400)</script>" + tail)
+
+
+def shoot(page_path, out_dir):
+    page = pathlib.Path(page_path).read_text(encoding="utf-8")
+    mock = mock_for(page)
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    at = page.index("<script>")
     for name, action in SCREENS.items():
-        m = mock
-        if action == "WHO":
-            m, action = m.replace('localStorage.setItem("futari-me","たろう");', 'localStorage.removeItem("futari-me");'), ""
-        if action == "LOCK":
-            m, action = m.replace('localStorage.setItem("futari-pass","x");', 'localStorage.removeItem("futari-pass");'), ""
         html = out / f"{name}.html"
-        html.write_text(page[:at] + FREEZE + "<script>\n" + m + "</script>" + page[at:]
-                        + f"<script>setTimeout(function(){{{action}}},400)</script>", encoding="utf-8")
+        html.write_text(build(page, mock, action), encoding="utf-8")
         subprocess.run(["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
                         "--window-size=390,844", "--virtual-time-budget=3000",
                         f"--screenshot={out / (name + '.png')}", html.resolve().as_uri()],

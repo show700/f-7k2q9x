@@ -86,14 +86,15 @@ openSheet("day", (Number(key.slice(5, 7))) + "月" + Number(key.slice(8, 10)) + 
 var moveId = null;
 function openMove(it) {
 moveId = it.id;
-$("move-date").value = it.plan; $("move-date").min = ymd(new Date());
+var t0 = ymd(new Date());
+$("move-date").value = it.plan < t0 ? t0 : it.plan; $("move-date").min = t0;
 openSheet("move", it.title);
 }
 $("move-save").addEventListener("click", function () {
 var v = $("move-date").value, it = items.find(function (x) { return x.id === moveId; });
 if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
 closeSheet();
-if (v !== it.plan) { planOn(it.id, v); calGo(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, v); }
+if (v !== it.plan) { planOn(it.id, v); if (tab === "mem") calGo(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, v); }
 });
 $("move-clear").addEventListener("click", function () { var id = moveId; closeSheet(); if (id) planOn(id, ""); });
 function planOn(id, v) {

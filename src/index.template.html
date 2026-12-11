@@ -140,7 +140,7 @@
 <input type="text" id="i-title" maxlength="80" placeholder="お店・場所・やりたいこと" autocomplete="off">
 </div>
 <p class="hint" id="i-sum"></p>
-<button type="button" class="more-btn" id="i-more-btn">くわしく（種類・タグ・メモ）</button>
+<button type="button" class="more-btn" id="i-more-btn">くわしく（種類・タグ・行く日・メモ）</button>
 <div id="i-more" hidden>
 <div class="field">
 <span class="lbl">種類</span>
@@ -157,6 +157,10 @@
 <input type="text" id="i-newtag" maxlength="12" placeholder="新しいタグ" autocomplete="off" aria-label="新しいタグ">
 <button type="button" id="i-newtag-btn">タグを足す</button>
 </div>
+</div>
+<div class="field" id="f-plan">
+<label for="i-plan">行く日（決まっていれば）</label>
+<div class="plan-more"><input type="date" id="i-plan"><input type="time" id="i-plan-time" aria-label="時間"></div>
 </div>
 <div class="field">
 <label for="i-memo">メモ</label>

@@ -5,7 +5,7 @@ localStorage.setItem("futari-pass","x");localStorage.setItem("futari-me","たろ
 localStorage.setItem("futari-filter",JSON.stringify({kind:"all",status:"all",tag:null}));localStorage.setItem("futari-view","list");
 var now=Date.now(),IT=[
 {id:"a1",title:"鮨 さいとう",kind:"food",tags:["寿司","記念日"],memo:"予約は1か月前から",by:"たろう",createdAt:now-9e7,want:["たろう","はな"]},
-{id:"a2",plan:new Date(now+10*864e5+9*36e5).toISOString().slice(0,10),title:"美ら海水族館",kind:"place",tags:["沖縄"],by:"はな",createdAt:now-6e5,want:["はな"]},
+{id:"a2",plan:new Date(now+10*864e5+9*36e5).toISOString().slice(0,10),title:"美ら海水族館",planTime:"10:30",planNote:"駅の改札で待ち合わせ",kind:"place",tags:["沖縄"],by:"はな",createdAt:now-6e5,want:["はな"]},
 {id:"a5",plan:new Date(now+24*864e5+9*36e5).toISOString().slice(0,10),title:"海の見えるカフェ",kind:"food",tags:["カフェ"],memo:"テラス席がいい",by:"はな",createdAt:now-5e7,want:["たろう"]},
 {id:"a3",title:"陶芸体験",kind:"do",tags:[],by:"たろう",createdAt:now-8e7,want:["たろう","はな"]},
 {id:"a6",title:"森のパンケーキ",kind:"food",tags:["カフェ"],by:"はな",createdAt:now-40*864e5,done:true,doneAt:now-17*864e5,doneBy:"たろう",rating:4,comment:""},

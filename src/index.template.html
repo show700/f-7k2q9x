@@ -23,7 +23,7 @@
 <div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p><button type="button" class="bell" id="hm-feed" aria-label="お知らせ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button></div>
 <h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
 <div id="hm-news"></div>
-<button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
+<button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b><small id="hm-next-m" hidden></small></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
 <div id="hm-days"></div>
 <div id="hm-plans"></div>
 <button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><small class="hp" id="hm-hero-p" hidden></small><em id="hm-hero-b"></em></button>
@@ -223,6 +223,7 @@
 <label for="d-plan">行く日</label>
 <div class="urlrow"><input type="date" id="d-plan"><button type="button" id="d-plan-clear">けす</button></div>
 <p class="hint" id="d-plan-text"></p>
+<div class="plan-more" id="d-plan-more" hidden><input type="time" id="d-plan-time" aria-label="時間"><input type="text" id="d-plan-note" maxlength="40" placeholder="ひとこと（駅で待ち合わせ など）" aria-label="ひとこと" autocomplete="off"></div>
 <a class="secondary cal-out" id="d-cal" target="_blank" rel="noopener noreferrer" hidden>スマホのカレンダーに入れる</a>
 </div>
 <div class="field d-plan" id="d-went-row" hidden>
@@ -289,7 +290,13 @@
 <label class="tick"><input type="checkbox" id="ann-yearly" checked>毎年くり返す</label>
 <p class="err" id="ann-err" role="alert"></p>
 <div class="btns"><button type="button" class="secondary" data-close>とじる</button><button type="submit" class="primary" id="ann-save">登録する</button></div>
+<a class="secondary cal-out" id="ann-cal" target="_blank" rel="noopener noreferrer" hidden>スマホのカレンダーに入れる</a>
+<div class="subbtns" id="ann-sub" hidden><button type="button" class="text-btn" id="ann-new">新しく登録する</button><button type="button" class="text-btn danger" id="ann-del">この記念日を消す</button></div>
 </form>
+</div>
+<div id="move-view" hidden>
+<div class="field"><label for="move-date">行く日</label><input type="date" id="move-date"></div>
+<div class="btns"><button type="button" class="secondary" id="move-clear">日にちを消す</button><button type="button" class="primary" id="move-save">この日にする</button></div>
 </div>
 <div id="feed-view" hidden>
 <p class="hint">ふたりの最近のできごとと、アプリの更新。消えた「あたらしいこと」も、ここで見返せます。</p>

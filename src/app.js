@@ -94,6 +94,8 @@ by: str(d.by, 10),
 yomi: str(d.yomi, 80),
 deleted: typeof d.deleted === "number" && d.deleted > 0 ? d.deleted : 0,
 plan: /^\d{4}-\d{2}-\d{2}$/.test(d.plan) ? d.plan : "",
+planTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(d.planTime) ? d.planTime : "",
+planNote: str(d.planNote, 40),
 createdAt: typeof d.createdAt === "number" ? d.createdAt : 0,
 want: Array.isArray(d.want) ? d.want.filter(function (n, i, a) { return typeof n === "string" && n && a.indexOf(n) === i; }).slice(0, 4).map(function (n) { return n.slice(0, 10); }) : [],
 doneBy: str(d.doneBy, 10),
@@ -124,7 +126,9 @@ if (!it.plan || it.done) return null;
 var n = new Date();
 return Math.round((planDate(it).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 864e5);
 }
-function planDay(it) { var d = planDate(it); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + "日月火水木金土".charAt(d.getDay()) + "）"; }
+function planDay(it) { var d = planDate(it); return (d.getMonth() + 1) + "/" + d.getDate() + "（" + "日月火水木金土".charAt(d.getDay()) + "）" + (it.planTime ? " " + it.planTime : ""); }
+// Plans in the order they happen: by day, then by time; a plan with no time comes after the timed ones of its day.
+function planCmp(a, b) { return a.plan < b.plan ? -1 : a.plan > b.plan ? 1 : (a.planTime || "99") < (b.planTime || "99") ? -1 : (a.planTime || "99") > (b.planTime || "99") ? 1 : 0; }
 function planLabel(it) {
 var n = planDays(it);
 if (n === null) return "";
@@ -517,6 +521,7 @@ $("opt-view").hidden = which !== "opt";
 $("info-view").hidden = which !== "info";
 $("day-view").hidden = which !== "day";
 $("feed-view").hidden = which !== "feed";
+$("move-view").hidden = which !== "move";
 $("tag-view").hidden = which !== "tag";
 $("ann-view").hidden = which !== "ann";
 $("sheet-title").textContent = title;
@@ -728,7 +733,7 @@ var todo = items.filter(function (i) { return !i.done; }), done = items.filter(f
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
 var asks = wishes(), gn = gNews(), newCount = fresh.length + wishNew() + gNewsNew();
 $("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (newCount ? "・あたらしいことが" + newCount + "件" : "");
-var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
+var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(planCmp);
 var coming = plans.filter(function (it) { return planDays(it) >= 0; }), missed = plans.filter(function (it) { return planDays(it) < 0; });
 var nx = $("hm-next"), first = coming[0];
 nx.hidden = !first;
@@ -736,6 +741,7 @@ if (first) {
 var n0 = planDays(first);
 nx.className = "next" + (n0 === 0 ? " today" : "");
 $("hm-next-d").textContent = "つぎのおでかけ・" + planDay(first);
+$("hm-next-m").textContent = first.planNote; $("hm-next-m").hidden = !first.planNote;
 $("hm-next-t").textContent = first.title;
 $("hm-next-u").textContent = n0 === 0 ? "" : "あと";
 $("hm-next-n").textContent = n0 === 0 ? "今日！" : String(n0);
@@ -854,12 +860,17 @@ box.textContent = "";
 daysOn(cal.sel).forEach(function (a) {
 var yrs = Number(cal.sel.slice(0, 4)) - Number(a.date.slice(0, 4)), pp = el("p", { text: dayLabel(a, yrs) });
 pp.appendChild(el("small", { text: "記念日" + (a.yearly ? "・毎年" : "") }));
-box.appendChild(el("button", { type: "button", class: "nrow day", on: { click: openAnn } }, [el("span", { class: "av a", text: "祝" }), pp]));
+box.appendChild(el("button", { type: "button", class: "nrow day", on: { click: function () { annMode(readOnly ? null : a); openAnn(); } } }, [el("span", { class: "av a", text: "祝" }), pp]));
 });
-day.plan.concat(day.done).forEach(function (it) {
+day.plan.slice().sort(planCmp).concat(day.done).forEach(function (it) {
 var pp = el("p", { text: it.title });
-pp.appendChild(el("small", { text: it.done ? "行った" + (it.rating ? " " + "★★★★★".slice(0, it.rating) : "") : (KIND_LABEL[it.kind] || "") + "・行く予定" }));
-box.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av" + (it.done ? " d" : " p"), text: it.done ? "✓" : String(sd.getDate()) }), pp]));
+pp.appendChild(el("small", { text: it.done ? "行った" + (it.rating ? " " + "★★★★★".slice(0, it.rating) : "") : [(KIND_LABEL[it.kind] || ""), "行く予定" + (it.planTime ? " " + it.planTime : ""), it.planNote].filter(Boolean).join("・") }));
+var av = el("span", { class: "av" + (it.done ? " d" : " p"), text: it.done ? "✓" : String(sd.getDate()) });
+if (it.done || readOnly) { box.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [av, pp])); return; }
+pp.addEventListener("click", function () { openDetail(it); });
+var mv = el("button", { type: "button", class: "ok plain", text: "日を変える" });
+mv.addEventListener("click", function () { openMove(it); });
+box.appendChild(el("div", { class: "nrow" }, [av, pp, mv]));
 });
 if (!day.plan.length && !day.done.length && !daysOn(cal.sel).length) box.appendChild(el("p", { class: "hint", text: diff < 0 ? "この日の記録はありません。" : "この日の予定はまだありません。" }));
 if (diff >= 0 && !readOnly) box.appendChild(el("button", { type: "button", class: "secondary cal-add", text: "この日に行くものをえらぶ", on: { click: function () { openDayPick(cal.sel); } } }));
@@ -876,13 +887,28 @@ list.appendChild(el("button", { type: "button", class: "nrow", on: { click: func
 });
 openSheet("day", (Number(key.slice(5, 7))) + "月" + Number(key.slice(8, 10)) + "日に行くもの");
 }
+// Moving a planned card to another day, or taking its day away, without opening the card.
+var moveId = null;
+function openMove(it) {
+moveId = it.id;
+$("move-date").value = it.plan; $("move-date").min = ymd(new Date());
+openSheet("move", it.title);
+}
+$("move-save").addEventListener("click", function () {
+var v = $("move-date").value, it = items.find(function (x) { return x.id === moveId; });
+if (!it || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+closeSheet();
+if (v !== it.plan) { planOn(it.id, v); calGo(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, v); }
+});
+$("move-clear").addEventListener("click", function () { var id = moveId; closeSheet(); if (id) planOn(id, ""); });
 function planOn(id, v) {
-var old = patchLocal(id, { plan: v });
+var pp = v ? { plan: v } : { plan: "", planTime: "", planNote: "" };
+var old = patchLocal(id, pp);
 if (!old || readOnly) return;
-enqueue({ fn: "saveItem", arg: { id: id, plan: v } });
+enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, pp) });
 saveCache(); render(); if (tab === "mem") renderCal();
 if (v) buzz(12);
-toast(v ? "✓ 行く日を決めました" : "行く日を消しました", v ? function () { planOn(id, old.plan || ""); } : null);
+toast(v ? "✓ 行く日を決めました" : "行く日を消しました", function () { var back = { plan: old.plan || "", planTime: old.planTime || "", planNote: old.planNote || "" }; patchLocal(id, back); enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, back) }); saveCache(); render(); if (tab === "mem") renderCal(); toast("元に戻しました"); });
 }
 $("mv-cal").addEventListener("click", function () { calView("cal"); });
 $("mv-mem").addEventListener("click", function () { calView("mem"); });
@@ -958,6 +984,20 @@ var hit = up.filter(function (x) { return x.n.in === 0; })[0], today = ymd(new D
 try { done = localStorage.getItem("futari-dayfx") || ""; } catch (e) {}
 if (hit && done !== today && tab === "home" && $("backdrop").hidden) { try { localStorage.setItem("futari-dayfx", today); } catch (e) {} confetti(); buzz([10, 40, 18]); }
 }
+var annId = null;
+function annMode(a) {
+annId = a ? a.id : null;
+$("ann-title").value = a ? a.title : ""; $("ann-date").value = a ? a.date : ""; $("ann-yearly").checked = a ? a.yearly : true; $("ann-err").textContent = "";
+$("ann-save").textContent = a ? "変更する" : "登録する";
+$("ann-sub").hidden = !a; $("ann-del").textContent = "この記念日を消す"; $("ann-del").dataset.sure = "";
+var c = $("ann-cal"); c.hidden = !a;
+if (a) {
+// the next time it comes round, as an all-day entry; a yearly one repeats in the phone's calendar too
+var nx = dayNext(a), n = new Date(); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + (nx ? nx.in : 0));
+var d0 = nx ? ymd(n) : a.date, p = dayParts(d0), e = new Date(p.y, p.m - 1, p.d + 1);
+c.href = gcal(a.title, d0.replace(/-/g, "") + "/" + ymd(e).replace(/-/g, ""), a.yearly ? "&recur=" + encodeURIComponent("RRULE:FREQ=YEARLY") : "");
+}
+}
 function openAnn() {
 var list = $("ann-list"); list.textContent = "";
 var all = ((G && G.days) || []).slice().sort(function (a, b) { return a.date.slice(5) < b.date.slice(5) ? -1 : 1; });
@@ -965,29 +1005,30 @@ if (!all.length) list.appendChild(el("p", { class: "hint", text: "まだ登録�
 all.forEach(function (a) {
 var p = dayParts(a.date), nx = dayNext(a), pp = el("p", { text: a.title });
 pp.appendChild(el("small", { text: p.y + "/" + p.m + "/" + p.d + (a.yearly ? "・毎年" : "") + (nx ? (nx.in === 0 ? "・今日！" : "・あと" + nx.in + "日") : "・すぎました") + (daySince(a) > 0 ? "・今日で" + (daySince(a) + 1) + "日目" : "") }));
-var del = el("button", { type: "button", class: "ok", text: "消す" });
-del.addEventListener("click", function () {
-if (gBusy) return;
-if (!del.dataset.sure) { del.dataset.sure = "1"; del.className = "ok sure"; del.textContent = "もう一度で消す"; setTimeout(function () { del.dataset.sure = ""; del.className = "ok"; del.textContent = "消す"; }, 3000); return; }
-gBusy = true; del.disabled = true; del.textContent = "…";
-api("deleteDay", { id: a.id }).then(function (s) { G = s; toast("記念日を消しました"); }, gErr).then(function () { gBusy = false; gBar(); renderCal(); openAnn(); });
+list.appendChild(el("button", { type: "button", class: "nrow" + (a.id === annId ? " new" : ""), on: { click: function () { if (!readOnly) { annMode(a); openAnn(); } } } }, [el("span", { class: "av a", text: String(p.m) }), pp]));
 });
-list.appendChild(el("div", { class: "nrow" }, [el("span", { class: "av a", text: String(p.m) }), pp, del]));
-});
-$("ann-title").value = ""; $("ann-date").value = ""; $("ann-yearly").checked = true; $("ann-err").textContent = "";
+if (annId && !all.some(function (a) { return a.id === annId; })) annMode(null);
 $("ann-form").hidden = readOnly || !(G && "days" in G);
 openSheet("ann", "記念日");
 }
-$("ann-open").addEventListener("click", openAnn);
+$("ann-open").addEventListener("click", function () { annMode(null); openAnn(); });
+$("ann-new").addEventListener("click", function () { annMode(null); openAnn(); });
+$("ann-del").addEventListener("click", function () {
+var del = $("ann-del"), id = annId;
+if (gBusy || !id) return;
+if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "もう一度押すと消えます"; setTimeout(function () { if (del.dataset.sure) { del.dataset.sure = ""; del.textContent = "この記念日を消す"; } }, 3000); return; }
+gBusy = true; del.dataset.sure = ""; del.textContent = "…";
+api("deleteDay", { id: id }).then(function (s) { G = s; toast("記念日を消しました"); annMode(null); }, gErr).then(function () { gBusy = false; gBar(); renderCal(); openAnn(); });
+});
 $("ann-form").addEventListener("submit", function (ev) {
 ev.preventDefault();
-var title = $("ann-title").value.trim().slice(0, 30), date = $("ann-date").value;
+var title = $("ann-title").value.trim().slice(0, 30), date = $("ann-date").value, edit = annId;
 if (!title) { $("ann-err").textContent = "なまえを入れてください。"; return; }
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("ann-err").textContent = "日にちを選んでください。"; return; }
 if (gBusy) return;
-gBusy = true; $("ann-save").disabled = true; $("ann-save").textContent = "登録しています…";
-api("saveDay", { id: newId(), title: title, date: date, yearly: !!$("ann-yearly").checked, by: myName() }).then(function (s) { G = s; toast("✓ 記念日を登録しました"); buzz(12); }, gErr).then(function () {
-gBusy = false; $("ann-save").disabled = false; $("ann-save").textContent = "登録する";
+gBusy = true; $("ann-save").disabled = true; $("ann-save").textContent = edit ? "変更しています…" : "登録しています…";
+api("saveDay", { id: edit || newId(), title: title, date: date, yearly: !!$("ann-yearly").checked, by: myName() }).then(function (s) { G = s; toast(edit ? "✓ 記念日を変更しました" : "✓ 記念日を登録しました"); buzz(12); annMode(null); }, gErr).then(function () {
+gBusy = false; $("ann-save").disabled = false;
 gBar(); renderCal(); openAnn();
 });
 });
@@ -1056,6 +1097,8 @@ if (it.doneAt) rv.appendChild(el("small", { text: md(wentAt(it)) + (it.kind === 
 $("d-went-row").hidden = !it.done || readOnly;
 $("d-went").value = it.done && wentAt(it) ? ymd(new Date(wentAt(it))) : "";
 $("d-went").max = ymd(new Date());
+$("d-plan-more").hidden = !it.plan || it.done || readOnly;
+$("d-plan-time").value = it.planTime; $("d-plan-note").value = it.planNote;
 var co = $("d-cal");
 co.hidden = !it.plan || it.done;
 if (!co.hidden) calLink(co, it);
@@ -1090,8 +1133,9 @@ v = String(v || "");
 if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
 if (it.plan === v) return;
 var prev = it.plan, id = it.id;
-patchLocal(id, { plan: v });
-enqueue({ fn: "saveItem", arg: { id: id, plan: v } });
+var pp = v ? { plan: v } : { plan: "", planTime: "", planNote: "" };
+patchLocal(id, pp);
+enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, pp) });
 planJust = v ? id : null;
 saveCache(); render(); renderDetail();
 if (quiet) { toast(prev ? "元の日にちに戻しました" : "日にちを消しました"); return; }
@@ -1797,10 +1841,15 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12c";
+var WHATS_V = "2026-12-12d";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+{ day: "2026-12-12", title: "予定の時間と、記念日の変更", lines: [
+"予定に時間とひとこと：カードの「行く日」を決めると、時間と「駅で待ち合わせ」などのひとことを入れられます。スマホのカレンダーにも時間入りで入ります。",
+"カレンダーから日を変える：カレンダーで日を押して出る予定の「日を変える」から、別の日に移したり、日にちを消したりできます。",
+"記念日：登録した記念日を押すと、名前や日にちを変えられます。「スマホのカレンダーに入れる」で、毎年の予定として入れられます。"
+] },
 { day: "2026-12-12", title: "記念日とタグ", lines: [
 "記念日：カレンダーの「記念日」から、つきあった日や誕生日を登録できます。カレンダーにピンクの点が付き、近づくとホームに「あと◯日」が出ます。",
 "タグ：リストのタグは、右端の「タグ」ボタンにまとめました。押すと全部のタグが出ます。",
@@ -1943,6 +1992,19 @@ $("vw-img").addEventListener("click", function () { $("vw-stage").className = $(
 $("trash-open").addEventListener("click", function () { renderTrash(); openSheet("trash", "ごみ箱"); });
 $("hm-next").addEventListener("click", function () { var it = items.find(function (x) { return x.id === nextId; }); if (it) openDetail(it); });
 $("d-plan").addEventListener("change", function () { setPlan($("d-plan").value); });
+function planExtra() {
+var it = detailItem();
+if (!it || !it.plan || it.done || readOnly) return;
+var t = $("d-plan-time").value, n = $("d-plan-note").value.trim().slice(0, 40);
+if (t && !/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) t = "";
+if (t === it.planTime && n === it.planNote) return;
+patchLocal(it.id, { planTime: t, planNote: n });
+enqueue({ fn: "saveItem", arg: { id: it.id, planTime: t, planNote: n } });
+saveCache(); render(); renderDetail(); if (tab === "mem") renderCal();
+toast("✓ 時間とひとことを保存しました");
+}
+$("d-plan-time").addEventListener("change", planExtra);
+$("d-plan-note").addEventListener("change", planExtra);
 $("d-went").addEventListener("change", function () {
 var it = detailItem(), v = $("d-went").value;
 if (!it || !it.done || readOnly || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v > ymd(new Date()) || v === it.doneOn) { renderDetail(); return; }
@@ -1953,10 +2015,19 @@ buzz(12); toast("✓ 行った日を " + md(wentAt(detailItem())) + " にしま�
 });
 // Hand the planned day to the phone's own calendar, which can remind; this app cannot.
 // It opens a ready-filled Google Calendar entry (an all-day event with the memo and the map link).
+function gcal(title, dates, extra) { return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + dates + (extra || ""); }
 function calLink(a, it) {
-var n = planDate(it); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
-var note = [it.memo, it.url].filter(Boolean).join("\n");
-a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(it.title) + "&dates=" + it.plan.replace(/-/g, "") + "/" + ymd(n).replace(/-/g, "") + (note ? "&details=" + encodeURIComponent(note) : "");
+var d0 = it.plan.replace(/-/g, ""), n = planDate(it), dates, tz = "";
+if (it.planTime) {
+// a set time becomes a two-hour entry in Japan time
+var h = Number(it.planTime.slice(0, 2)), m = it.planTime.slice(3), e = new Date(n.getFullYear(), n.getMonth(), n.getDate(), h + 2);
+dates = d0 + "T" + it.planTime.replace(":", "") + "00/" + ymd(e).replace(/-/g, "") + "T" + ("0" + e.getHours()).slice(-2) + m + "00"; tz = "&ctz=Asia/Tokyo";
+} else {
+n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+dates = d0 + "/" + ymd(n).replace(/-/g, "");
+}
+var note = [it.planNote, it.memo, it.url].filter(Boolean).join("\n");
+a.href = gcal(it.title, dates, tz + (note ? "&details=" + encodeURIComponent(note) : ""));
 }
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
 $("pick-btn2").addEventListener("click", showPick);

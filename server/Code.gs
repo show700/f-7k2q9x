@@ -59,6 +59,8 @@ function clean_(p, base) {
   if ('yomi' in p) d.yomi = str_(p.yomi, 80);
   if ('deleted' in p) d.deleted = typeof p.deleted === 'number' && p.deleted > 0 ? p.deleted : 0;
   if ('plan' in p) d.plan = /^\d{4}-\d{2}-\d{2}$/.test(str_(p.plan, 10)) ? p.plan : '';
+  if ('planTime' in p) d.planTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(str_(p.planTime, 5)) ? p.planTime : '';
+  if ('planNote' in p) d.planNote = str_(p.planNote, 40);
   if ('done' in p) d.done = p.done === true;
   if ('doneAt' in p) d.doneAt = typeof p.doneAt === 'number' ? p.doneAt : 0;
   if ('doneOn' in p) d.doneOn = /^\d{4}-\d{2}-\d{2}$/.test(str_(p.doneOn, 10)) ? p.doneOn : '';

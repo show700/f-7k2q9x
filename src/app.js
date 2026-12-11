@@ -1408,6 +1408,10 @@ try { inp.focus(); } catch (e) {}
 }
 function gRender(msg) {
 var me = gMe(), p = G.players[me];
+// When today's fortune is the lemon sour, the capsule itself turns into one.
+var cap = $("g-cap"), lemon = p.drawnToday === "s1" && gLuck(me) === "レモンサワー";
+if (lemon) cap.className = "capsule lemon";
+else if (/lemon/.test(cap.className)) cap.className = "capsule";
 $("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
 $("g-draw").hidden = !!p.drawnToday;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";

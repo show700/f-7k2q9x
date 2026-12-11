@@ -511,6 +511,8 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 .capsule::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink); }
 .capsule.shake { animation: gshake .45s ease-in-out infinite; }
 .capsule.open { animation: gpop .5s cubic-bezier(.2,1.6,.4,1) both; background: linear-gradient(var(--mint) 0 50%, #fff 50% 100%); }
+.capsule.lemon { border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M84 50h10a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12H84' fill='none' stroke='%234B352A' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M28 30h56v64a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10z' fill='%23fff'/%3E%3Cpath d='M30 46h52v48a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z' fill='%23FFF0A0'/%3E%3Crect x='36' y='52' width='16' height='16' rx='4' fill='%23fff' opacity='.8' transform='rotate(-10 44 60)'/%3E%3Crect x='58' y='60' width='16' height='16' rx='4' fill='%23fff' opacity='.8' transform='rotate(12 66 68)'/%3E%3Ccircle cx='42' cy='86' r='3' fill='%23fff'/%3E%3Ccircle cx='56' cy='92' r='2.2' fill='%23fff'/%3E%3Ccircle cx='70' cy='88' r='2.6' fill='%23fff'/%3E%3Cpath d='M28 30h56v64a10 10 0 0 1-10 10H38a10 10 0 0 1-10-10z' fill='none' stroke='%234B352A' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='34' cy='28' r='17' fill='%23FFD23F' stroke='%234B352A' stroke-width='4'/%3E%3Ccircle cx='34' cy='28' r='11' fill='%23FFF6C8'/%3E%3Cpath d='M34 17v22M23 28h22M26.2 20.2l15.6 15.6M41.8 20.2L26.2 35.8' stroke='%23FFD23F' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat; animation: gpop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.capsule.lemon::after { display: none; }
 .capsule.open.big { background: linear-gradient(#FFD23F 0 50%, #fff 50% 100%); }
 @keyframes gshake { 0%, 100% { transform: rotate(0) translateX(0); } 25% { transform: rotate(-12deg) translateX(-5px); } 75% { transform: rotate(12deg) translateX(5px); } }
 @keyframes gpop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
@@ -528,7 +530,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 .t-main span { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .t-use { display: flex; gap: 6px; width: 100%; }
 .t-use input { flex: 1; min-width: 0; }
-@media (prefers-reduced-motion: reduce) { .capsule.shake, .capsule.open { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .capsule.shake, .capsule.open, .capsule.lemon { animation: none; } }
 </style>
 </head>
 <body>
@@ -2237,6 +2239,10 @@ try { inp.focus(); } catch (e) {}
 }
 function gRender(msg) {
 var me = gMe(), p = G.players[me];
+// When today's fortune is the lemon sour, the capsule itself turns into one.
+var cap = $("g-cap"), lemon = p.drawnToday === "s1" && gLuck(me) === "レモンサワー";
+if (lemon) cap.className = "capsule lemon";
+else if (/lemon/.test(cap.className)) cap.className = "capsule";
 $("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
 $("g-draw").hidden = !!p.drawnToday;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";

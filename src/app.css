@@ -57,6 +57,9 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .tadd:active { transform: scale(.94); }
 .hm-head { padding: 22px 2px 4px; position: relative; }
 .rule-btn { position: absolute; right: 0; top: 24px; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: var(--r-pill); padding: 7px 14px; min-height: 36px; font-size: 13px; font-weight: 700; }
+.bell { position: absolute; right: 0; top: 22px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 21px; padding: 0; }
+#pg-home .hm-head h1, #pg-home .hm-head p { padding-right: 52px; }
+.nrow .av.up { background: var(--ink); color: #fff; }
 .info { margin: 0 0 16px; padding-left: 1.25em; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.65; }
 .hm-head h1 { margin: 0; font-weight: 700; font-size: 24px; line-height: 1.35; }
 .hm-head p { margin: 2px 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }

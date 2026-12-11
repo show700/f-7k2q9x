@@ -519,5 +519,12 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(mk().length>=1 && mk().every(n=>/^月控え_items_\d{4}-\d{2}$/.test(n)) && new Set(mk()).size===mk().length,'a monthly copy exists, one per month: '+mk().join(','));
   const m0=mk().length; delete props.backupDay; post('saveItem',{id:'wentday-1',memo:'x'});
   assert(mk().length===m0,'the same month is not copied twice');
+  // app updates are part of the news sheet and can be opened again
+  E.boot(); await sleep(80); E.els['hm-feed'].h.click();
+  const upRow=findNode(E.els['feed-list'],n=>/nrow/.test(n.className||'')&&/アプリの更新：カレンダーとお知らせ/.test(allText(n)));
+  assert(!!upRow && /アプリの更新：ガチャとおねがい券/.test(allText(E.els['feed-list'])),'the news sheet lists app updates, old ones too');
+  upRow.h.click();
+  assert(E.els['info-view'].hidden===false && E.els['sheet-title'].textContent==='新しくなったこと' && E.els['info-body'].childNodes.length===3,'an update opens its notes again');
+  E.els.backdrop.hidden=true;
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })().catch(e=>{console.log('FAIL the test run stopped early: '+(e&&e.stack||e));process.exit(1)});

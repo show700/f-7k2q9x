@@ -890,6 +890,7 @@ if (t.usedAt) out.push({ at: t.usedAt, who: m, text: "おねがい：" + t.wish 
 if (t.doneAt) out.push({ at: t.doneAt, who: other, text: "おねがいを叶えた：" + t.wish });
 });
 });
+UPDATES.forEach(function (u) { out.push({ at: new Date(Number(u.day.slice(0, 4)), Number(u.day.slice(5, 7)) - 1, Number(u.day.slice(8, 10)), 12).getTime(), who: "", up: u, text: "アプリの更新：" + u.title }); });
 return out.filter(function (e) { return e.at > 0; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 40);
 }
 function openFeed() {
@@ -901,7 +902,7 @@ var d = new Date(e.at), key = d.getFullYear() + "年" + (d.getMonth() + 1) + "�
 if (key !== cur) { cur = key; list.appendChild(el("div", { class: "mem-h", text: key })); }
 var pp = el("p", { text: e.text });
 pp.appendChild(el("small", { text: [e.who, md(e.at)].filter(Boolean).join("・") }));
-list.appendChild(el("button", { type: "button", class: "nrow" + (e.at > seenAt && e.who !== myName() ? " new" : ""), on: { click: function () { if (e.it) openDetail(e.it); else { closeSheet(); setTab("gacha"); } } } }, [el("span", { class: "av", text: (e.who || "？").slice(0, 1) }), pp]));
+list.appendChild(el("button", { type: "button", class: "nrow" + (e.at > seenAt && e.who !== myName() ? " new" : ""), on: { click: function () { if (e.up) infoShow("新しくなったこと", e.up.lines, true); else if (e.it) openDetail(e.it); else { closeSheet(); setTab("gacha"); } } } }, [el("span", { class: "av" + (e.up ? " up" : ""), text: e.up ? "新" : (e.who || "？").slice(0, 1) }), pp]));
 });
 openSheet("feed", "お知らせ");
 }
@@ -1712,12 +1713,22 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12";
-var WHATS = [
+var WHATS_V = "2026-12-12b";
+// What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
+// stay readable from the news sheet on home.
+var UPDATES = [
+{ day: "2026-12-12", title: "カレンダーとお知らせ", lines: [
+"カレンダー：下の「思い出」が「カレンダー」になりました。行く日と行った日がひと目でわかり、日を押して行くものを決められます。思い出は、その中の切り替えから見られます。",
+"お知らせ：ホーム右上のベルから、ふたりの最近のできごとと、アプリの更新を見返せます。",
+"行った日：「行った！」にすると、予定の日がそのまま行った日になります。カードを開いて直せます。予定は「スマホのカレンダーに入れる」で、Googleカレンダーに入れられます。"
+] },
+{ day: "2026-12-11", title: "ガチャとおねがい券", lines: [
 "ガチャ：スタンプ1個の日はおみくじ付き。同じ日にふたりとも引くと、ふたりにスタンプが1個おまけ。スタンプは7個で券と交換できます。",
 "おねがい券：使うと相手のホームに出ます。お願いされた人が「叶えた！」を押すと完了です。",
-"カレンダー：下の「思い出」が「カレンダー」になりました。行く日と行った日がひと目でわかり、日を押して行くものを決められます。思い出は、その中の切り替えから見られます。"
+"ホーム：「あたらしいこと」がいちばん上に来ました。下から出る画面は、下にスワイプでも閉じられます。"
+] }
 ];
+var WHATS = UPDATES[0].lines;
 function infoShow(title, lines, withRules) {
 var box = $("info-body"); box.textContent = "";
 lines.forEach(function (t) { box.appendChild(el("li", { text: t })); });
@@ -1852,20 +1863,11 @@ saveCache(); render(); renderDetail(); if (tab === "mem") { renderCal(); renderM
 buzz(12); toast("✓ 行った日を " + md(wentAt(detailItem())) + " にしました");
 });
 // Hand the planned day to the phone's own calendar, which can remind; this app cannot.
-// iPhone gets a calendar file to open, everything else a ready-filled Google Calendar page.
+// It opens a ready-filled Google Calendar entry (an all-day event with the memo and the map link).
 function calLink(a, it) {
-var d0 = it.plan.replace(/-/g, ""), n = planDate(it); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
-var d1 = ymd(n).replace(/-/g, ""), note = [it.memo, it.url].filter(Boolean).join("\n");
-var ios = /iPhone|iPad|iPod/.test((navigator && navigator.userAgent) || "");
-if (!ios) {
-a.removeAttribute("download");
-a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(it.title) + "&dates=" + d0 + "/" + d1 + (note ? "&details=" + encodeURIComponent(note) : "");
-return;
-}
-var esc = function (s) { return String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); };
-var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//futari//list//JA", "BEGIN:VEVENT", "UID:" + it.id + "@futari", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART;VALUE=DATE:" + d0, "DTEND;VALUE=DATE:" + d1, "SUMMARY:" + esc(it.title)].concat(note ? ["DESCRIPTION:" + esc(note)] : [], ["END:VEVENT", "END:VCALENDAR"]).join("\r\n");
-a.setAttribute("download", "yotei.ics");
-a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+var n = planDate(it); n = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+var note = [it.memo, it.url].filter(Boolean).join("\n");
+a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(it.title) + "&dates=" + it.plan.replace(/-/g, "") + "/" + ymd(n).replace(/-/g, "") + (note ? "&details=" + encodeURIComponent(note) : "");
 }
 $("d-plan-clear").addEventListener("click", function () { setPlan(""); });
 $("pick-btn2").addEventListener("click", showPick);

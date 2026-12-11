@@ -10,8 +10,13 @@ import pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "src"
 page = (src / "index.template.html").read_text(encoding="utf-8")
-for mark, name in (("/*__CSS__*/", "app.css"), ("/*__JS__*/", "app.js")):
+# The code is kept in several files (src/js/, joined in name order) only so each is easier to read and change.
+# Joined, they are one script: a file may use what an earlier one defines, and none of them runs on its own.
+parts = sorted((src / "js").glob("*.js"))
+assert parts, "src/js/ has no code"
+code = "".join(p.read_text(encoding="utf-8") for p in parts)
+for mark, text in (("/*__CSS__*/", (src / "app.css").read_text(encoding="utf-8")), ("/*__JS__*/", code)):
     assert page.count(mark) == 1, f"template must contain {mark} exactly once"
-    page = page.replace(mark, (src / name).read_text(encoding="utf-8"))
+    page = page.replace(mark, text)
 (root / "index.html").write_text(page, encoding="utf-8")
 print(f"index.html written ({len(page)} characters)")

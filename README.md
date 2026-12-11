@@ -8,7 +8,7 @@ A small two-person list app. The phone loads one file, `index.html`.
 |---|---|
 | `index.html` | The built app. Do not edit by hand; it is generated from `src/`. |
 | `src/index.template.html` | Page markup, with markers where the styles and script go. |
-| `src/app.css`, `src/app.js` | Styles and behaviour. |
+| `src/app.css`, `src/js/*.js` | Styles and behaviour (the scripts are joined in name order). |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline copy, install metadata, icons. |
 | `server/Code.gs` | Reference copy of the spreadsheet-side code. The live copy runs in Apps Script; the password is set only there. |
 | `test/` | Tests that run the built page against the server code with stand-ins for the browser and Google services. |

@@ -30,8 +30,17 @@
 <button type="button" class="hm-pick" id="pick-btn">どこ行く？<small>ランダムで1つ選ぶ ›</small></button>
 </section>
 <section class="page" id="pg-mem" hidden>
-<div class="hm-head"><h1>思い出</h1><p>ふたりで行ったところ・やったこと</p></div>
-<div id="mem-body"></div>
+<div class="hm-head"><h1>カレンダー</h1><p id="mem-sub">行く日と、行った日</p></div>
+<div class="seg" role="group" aria-label="表示の切り替え"><button type="button" id="mv-cal" aria-pressed="true">カレンダー</button><button type="button" id="mv-mem" aria-pressed="false">思い出</button></div>
+<div id="cal-view">
+<div class="cal-head"><b id="cal-month"></b><button type="button" class="cal-now" id="cal-today">今日</button><button type="button" id="cal-prev" aria-label="前の月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="cal-next" aria-label="次の月"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div class="cal-week" aria-hidden="true"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+<div class="cal-grid" id="cal-grid"></div>
+<p class="cal-key" aria-hidden="true"><s></s>行く日<s class="d"></s>行った日</p>
+<h2 class="hm-h" id="cal-day-h"></h2>
+<div id="cal-day"></div>
+</div>
+<div id="mem-body" hidden></div>
 </section>
 <section class="page" id="pg-gacha" hidden>
 <div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p><button type="button" class="rule-btn" id="g-rules">ルール</button></div>
@@ -103,7 +112,7 @@
 <button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
 <button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
 <span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
-<button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
+<button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>カレンダー</button>
 <button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
 </nav>
 <div class="backdrop" id="backdrop" hidden>
@@ -259,6 +268,11 @@
 <div id="trash-view" hidden>
 <p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>
 <div id="trash-list"></div>
+<div class="btns"><button type="button" class="secondary grow" data-close>とじる</button></div>
+</div>
+<div id="day-view" hidden>
+<p class="hint" id="day-hint"></p>
+<div id="day-list"></div>
 <div class="btns"><button type="button" class="secondary grow" data-close>とじる</button></div>
 </div>
 <div id="pick-view" hidden>

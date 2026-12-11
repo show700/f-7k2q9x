@@ -466,5 +466,27 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(E.els.backdrop.hidden===false && E.els['sheet-title'].textContent==='新しくなったこと' && E.els['info-body'].childNodes.length===3 && E.store['futari-whatsnew']===WHATS_V,'what changed is shown once after an update');
   E.boot(); await sleep(80);
   assert(E.els.backdrop.hidden===true,'and not again');
+  // calendar: planned days and days we went, a month at a time; a day can be given something from the list
+  E.boot(); await sleep(80); E.els['t-mem'].h.click();
+  const jd=new RealDate(T+9*3600e3), ymdT=jd.toISOString().slice(0,10);
+  assert(E.els['cal-view'].hidden===false && E.els['mem-body'].hidden===true && E.els['cal-month'].textContent===jd.getUTCFullYear()+'年'+(jd.getUTCMonth()+1)+'月','the calendar opens on this month: '+E.els['cal-month'].textContent);
+  const cells=()=>E.els['cal-grid'].childNodes.filter(n=>/^cd(?! off)/.test(n.className));
+  const dim=new RealDate(Date.UTC(jd.getUTCFullYear(),jd.getUTCMonth()+1,0)).getUTCDate();
+  assert(cells().length===dim && cells().filter(n=>/ now/.test(n.className)).length===1 && / on/.test(cells()[jd.getUTCDate()-1].className),'one cell per day, today marked and chosen');
+  post('saveItem',{id:'calplan-1',create:true,title:'カレンダーのよてい',kind:'place',by:'はな',createdAt:T});
+  E.boot(); await sleep(80); E.els['t-mem'].h.click();
+  const addB=()=>findNode(E.els['cal-day'],n=>/cal-add/.test(n.className||''));
+  assert(!!addB() && /予定はまだありません/.test(allText(E.els['cal-day'])),'an empty day offers to pick something');
+  addB().h.click();
+  assert(E.els['day-view'].hidden===false && /カレンダーのよてい/.test(allText(E.els['day-list'])),'the picker lists cards that have no day yet');
+  findNode(E.els['day-list'],n=>/nrow/.test(n.className||'')&&/カレンダーのよてい/.test(allText(n))).h.click(); await sleep(80);
+  assert(E.els.backdrop.hidden===true && JSON.parse(sheets.items.rows.find(r=>r[0]==='calplan-1')[4]).plan===ymdT,'picking one sets that day as its planned day');
+  assert(/カレンダーのよてい/.test(allText(E.els['cal-day'])) && cells()[jd.getUTCDate()-1].childNodes[1].childNodes.length===1,'the day now lists it and shows a dot');
+  E.els['cal-next'].h.click();
+  assert(cells().filter(n=>/ on| now/.test(n.className)).length===0 && E.els['cal-month'].textContent!==jd.getUTCFullYear()+'年'+(jd.getUTCMonth()+1)+'月','the next month has neither today nor the chosen day');
+  E.els['cal-today'].h.click();
+  assert(/ on/.test(cells()[jd.getUTCDate()-1].className),'the today button comes back');
+  E.els['mv-mem'].h.click();
+  assert(E.els['cal-view'].hidden===true && E.els['mem-body'].hidden===false,'memories are one tap away');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
-})();
+})().catch(e=>{console.log('FAIL the test run stopped early: '+(e&&e.stack||e));process.exit(1)});

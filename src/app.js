@@ -502,6 +502,7 @@ $("detail-view").hidden = which !== "detail";
 $("trash-view").hidden = which !== "trash";
 $("opt-view").hidden = which !== "opt";
 $("info-view").hidden = which !== "info";
+$("day-view").hidden = which !== "day";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
@@ -702,7 +703,7 @@ renderPages();
 function goList(status, both) { filter.kind = "all"; filter.tag = null; filter.status = status; bothOnly = !!both; newOnly = false; $("q").value = ""; $("q-wrap").hidden = true; remember(); setTab("list"); render(); }
 function renderPages() {
 if (tab === "home") renderHome();
-if (tab === "mem") renderMem();
+if (tab === "mem") { renderCal(); renderMem(); }
 }
 function renderHome() {
 var me = myName(), d = new Date();
@@ -779,6 +780,92 @@ hn.appendChild(el("button", { type: "button", class: "more", text: "ほか " + (
 }
 }
 var newsOpen = false;
+// ---- calendar: the days we plan to go (cards not yet done) and the days we went, a month at a time ----
+var cal = { y: 0, m: 0, sel: "", view: "cal" };
+function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function calMap() {
+var map = {};
+function put(k, what, it) { (map[k] = map[k] || { plan: [], done: [] })[what].push(it); }
+items.forEach(function (it) {
+if (it.done) { if (it.doneAt) put(ymd(new Date(it.doneAt)), "done", it); }
+else if (it.plan) put(it.plan, "plan", it);
+});
+return map;
+}
+function calGo(y, m, sel) {
+var d = new Date(y, m, 1);
+cal.y = d.getFullYear(); cal.m = d.getMonth();
+if (sel) cal.sel = sel;
+renderCal();
+}
+function calView(v) {
+cal.view = v;
+$("mv-cal").setAttribute("aria-pressed", v === "cal" ? "true" : "false");
+$("mv-mem").setAttribute("aria-pressed", v === "mem" ? "true" : "false");
+$("cal-view").hidden = v !== "cal"; $("mem-body").hidden = v !== "mem";
+$("mem-sub").textContent = v === "cal" ? "行く日と、行った日" : "ふたりで行ったところ・やったこと";
+}
+function renderCal() {
+var now = new Date(), today = ymd(now);
+if (!cal.sel) { cal.sel = today; cal.y = now.getFullYear(); cal.m = now.getMonth(); }
+calView(cal.view);
+var map = calMap(), grid = $("cal-grid");
+$("cal-month").textContent = cal.y + "年" + (cal.m + 1) + "月";
+grid.textContent = "";
+var lead = new Date(cal.y, cal.m, 1).getDay(), n = new Date(cal.y, cal.m + 1, 0).getDate();
+for (var b = 0; b < lead; b++) grid.appendChild(el("span", { class: "cd off" }));
+for (var d = 1; d <= n; d++) (function (key, d) {
+var e = map[key], dots = el("span", { class: "cdots" });
+if (e) {
+e.plan.slice(0, 3).forEach(function () { dots.appendChild(el("s")); });
+e.done.slice(0, 3 - Math.min(3, e.plan.length)).forEach(function () { dots.appendChild(el("s", { class: "d" })); });
+}
+var wd = (lead + d - 1) % 7;
+grid.appendChild(el("button", {
+type: "button", class: "cd" + (key === today ? " now" : "") + (key === cal.sel ? " on" : "") + (key < today ? " past" : "") + (wd === 0 ? " sun" : wd === 6 ? " sat" : ""),
+"aria-label": (cal.m + 1) + "月" + d + "日" + (e ? "（予定" + e.plan.length + "・行った" + e.done.length + "）" : ""), "aria-pressed": key === cal.sel ? "true" : "false",
+on: { click: function () { cal.sel = key; renderCal(); } }
+}, [el("b", { text: String(d) }), dots]));
+})(ymd(new Date(cal.y, cal.m, d)), d);
+// the chosen day
+var sd = new Date(Number(cal.sel.slice(0, 4)), Number(cal.sel.slice(5, 7)) - 1, Number(cal.sel.slice(8, 10)));
+var diff = Math.round((sd.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 864e5);
+$("cal-day-h").textContent = (sd.getMonth() + 1) + "月" + sd.getDate() + "日（" + "日月火水木金土".charAt(sd.getDay()) + "）" + (diff === 0 ? "・今日" : diff > 0 ? "・あと" + diff + "日" : "");
+var box = $("cal-day"), day = map[cal.sel] || { plan: [], done: [] };
+box.textContent = "";
+day.plan.concat(day.done).forEach(function (it) {
+var pp = el("p", { text: it.title });
+pp.appendChild(el("small", { text: it.done ? "行った" + (it.rating ? " " + "★★★★★".slice(0, it.rating) : "") : (KIND_LABEL[it.kind] || "") + "・行く予定" }));
+box.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av" + (it.done ? " d" : " p"), text: it.done ? "✓" : String(sd.getDate()) }), pp]));
+});
+if (!day.plan.length && !day.done.length) box.appendChild(el("p", { class: "hint", text: diff < 0 ? "この日の記録はありません。" : "この日の予定はまだありません。" }));
+if (diff >= 0 && !readOnly) box.appendChild(el("button", { type: "button", class: "secondary cal-add", text: "この日に行くものをえらぶ", on: { click: function () { openDayPick(cal.sel); } } }));
+}
+// Choosing from the list what to do on a day: only cards that are not done and have no day yet.
+function openDayPick(key) {
+var free = items.filter(function (it) { return !it.done && !it.plan; });
+var list = $("day-list"); list.textContent = "";
+$("day-hint").textContent = free.length ? "えらぶと、その日が「行く日」になります。" : "日にちの決まっていないカードがありません。「＋」から追加できます。";
+free.forEach(function (it) {
+var pp = el("p", { text: it.title });
+pp.appendChild(el("small", { text: (KIND_LABEL[it.kind] || "") + (it.want.length >= 2 ? "・ふたりとも行きたい" : "") }));
+list.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { planOn(it.id, key); closeSheet(); } } }, [el("span", { class: "av", text: (it.by || "？").slice(0, 1) }), pp]));
+});
+openSheet("day", (Number(key.slice(5, 7))) + "月" + Number(key.slice(8, 10)) + "日に行くもの");
+}
+function planOn(id, v) {
+var old = patchLocal(id, { plan: v });
+if (!old || readOnly) return;
+enqueue({ fn: "saveItem", arg: { id: id, plan: v } });
+saveCache(); render(); if (tab === "mem") renderCal();
+if (v) buzz(12);
+toast(v ? "✓ 行く日を決めました" : "行く日を消しました", v ? function () { planOn(id, old.plan || ""); } : null);
+}
+$("mv-cal").addEventListener("click", function () { calView("cal"); });
+$("mv-mem").addEventListener("click", function () { calView("mem"); });
+$("cal-prev").addEventListener("click", function () { calGo(cal.y, cal.m - 1); });
+$("cal-next").addEventListener("click", function () { calGo(cal.y, cal.m + 1); });
+$("cal-today").addEventListener("click", function () { var n = new Date(); calGo(n.getFullYear(), n.getMonth(), ymd(n)); });
 function renderMem() {
 var box = $("mem-body"); box.textContent = "";
 var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: it.doneAt || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
@@ -1577,11 +1664,11 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-11";
+var WHATS_V = "2026-12-12";
 var WHATS = [
 "ガチャ：スタンプ1個の日はおみくじ付き。同じ日にふたりとも引くと、ふたりにスタンプが1個おまけ。スタンプは7個で券と交換できます。",
 "おねがい券：使うと相手のホームに出ます。お願いされた人が「叶えた！」を押すと完了です。",
-"ホーム：「あたらしいこと」がいちばん上に来ました。下から出る画面は、下にスワイプでも閉じられます。"
+"カレンダー：下の「思い出」が「カレンダー」になりました。行く日と行った日がひと目でわかり、日を押して行くものを決められます。思い出は、その中の切り替えから見られます。"
 ];
 function infoShow(title, lines, withRules) {
 var box = $("info-body"); box.textContent = "";

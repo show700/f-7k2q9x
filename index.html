@@ -76,6 +76,8 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .hero.drawn { background: var(--card); box-shadow: 0 1px 2px rgba(75,53,42,.05), 0 8px 20px -8px rgba(75,53,42,.14); border: 1px solid var(--line); }
 .hero b { display: block; font-weight: 700; font-size: 19px; }
 .hero span { display: block; margin: 4px 0 12px; font-size: 13px; font-weight: 700; opacity: .8; }
+.hero .hp { display: table; margin: -4px 0 12px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.62); border-radius: var(--r-pill); padding: 3px 11px; }
+.hero.drawn .hp { background: var(--paper); }
 .hero em { display: inline-block; font-style: normal; background: var(--ink); color: #fff; border-radius: 12px; padding: 9px 16px; font-weight: 700; font-size: 13px; letter-spacing: .04em; }
 .hero.drawn em { background: var(--apricot-soft); color: var(--ink); }
 .hero .hb1 { position: absolute; right: -14px; top: -14px; width: 120px; height: 120px; border-radius: 50%; background: #fff; opacity: .35; }
@@ -525,6 +527,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 @keyframes gshake { 0%, 100% { transform: rotate(0) translateX(0); } 25% { transform: rotate(-12deg) translateX(-5px); } 75% { transform: rotate(12deg) translateX(5px); } }
 @keyframes gpop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
 .g-result { margin: 0; text-align: center; font-weight: 700; font-size: 17px; min-height: 1.6em; }
+.g-pair { margin: -6px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--stamp); }
 .g-box { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(75,53,42,.05), 0 8px 20px -8px rgba(75,53,42,.14); }
 .g-box .lbl { font-size: 14px; font-weight: 700; }
 .dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; max-width: 320px; }
@@ -547,7 +550,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p></div>
 <button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
 <div id="hm-plans"></div>
-<button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><em id="hm-hero-b"></em></button>
+<button type="button" class="hero" id="hm-hero" hidden><i class="hb1"></i><i class="hb2"></i><b id="hm-hero-t"></b><span id="hm-hero-s"></span><small class="hp" id="hm-hero-p" hidden></small><em id="hm-hero-b"></em></button>
 <div class="hm-stats" id="hm-stats"></div>
 <h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
 <div id="hm-news"></div>
@@ -563,6 +566,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <div id="gacha-view" hidden>
 <div class="capsule-wrap"><div class="capsule" id="g-cap"></div></div>
 <p class="g-result" id="g-result" aria-live="polite"></p>
+<p class="g-pair" id="g-pair" hidden></p>
 <button type="button" class="primary" id="g-draw">ガチャを引く</button>
 <div class="g-box">
 <div class="lbl" id="g-stamp-label"></div>
@@ -1519,6 +1523,8 @@ hero.className = "hero" + (can ? "" : " drawn");
 $("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
 $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / " + gNeed() + "・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
+var pt = pairText();
+$("hm-hero-p").textContent = pt; $("hm-hero-p").hidden = !pt;
 }
 var st = $("hm-stats"); st.textContent = "";
 [["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }]].forEach(function (s) {
@@ -2162,6 +2168,17 @@ return LUCK[hmix(name + "|" + ((G && G.today) || gDay())) % LUCK.length];
 // A small ticket carries a fortune of its own, fixed by the ticket, so it reads the same on both phones.
 function tLuck(t) { return LUCK[hmix("ticket|" + t.id) % 3]; }
 function tName(t) { return t.size === "big" ? "おねがい券" : "ちいさなおねがい券・" + tLuck(t); }
+// Both drawing on the same day earns each a bonus stamp; the server counts it. This is only the line that says where things stand.
+function pairText() {
+var me = gMe();
+if (!me || !G.bonus || G.members.length !== 2) return "";
+var other = G.members.filter(function (m) { return m !== me; })[0];
+var mine = G.players[me].drawnToday, theirs = G.players[other].drawnToday;
+if (mine && theirs) return "ふたりそろった！ボーナス +" + G.bonus;
+if (mine) return other + " も引くと、ふたりに +" + G.bonus;
+if (theirs) return other + " はもう引いたよ。引くとふたりに +" + G.bonus;
+return "ふたりとも引くと、スタンプ +" + G.bonus;
+}
 // How many stamps one small ticket costs. The server says; a server that does not say yet still asks for ten.
 function gNeed() { return (G && G.need) || 10; }
 function gToday(name, v) { return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v); }
@@ -2261,6 +2278,8 @@ if (lemon) cap.className = "capsule lemon";
 else if (/lemon/.test(cap.className)) cap.className = "capsule";
 $("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
 $("g-draw").hidden = !!p.drawnToday;
+var pt = pairText();
+$("g-pair").textContent = pt; $("g-pair").hidden = !pt;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";
 var dots = $("g-dots");
 dots.textContent = "";

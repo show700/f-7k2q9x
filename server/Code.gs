@@ -218,6 +218,8 @@ function deleteItem(id, pass) {
 /* ---------- ガチャ（1日1回・名前ごと。結果はこのシートの「gacha」に残る） ---------- */
 var G_SHEET = 'gacha';
 var G_HEAD = ['id', '日時', 'なまえ', '種類', '値', 'おねがい', '使った日時'];
+var G_BONUS = 1; // 同じ日に2人ともガチャを引いたら、2人それぞれにおまけで付くスタンプの数
+var G_BONUS_FROM = '2026-12-11'; // この日（日本時間）より前の分には、おまけを付けない
 var G_NEED = 7; // 「ちいさなおねがい券」1枚に必要なスタンプの数（前は10。昔の交換の行は -10 のまま数える）
 
 /* ---------- カードに付ける画像（スプレッドシートの中に、文字のかたまりに分けて置く） ---------- */
@@ -337,7 +339,8 @@ function gstate_() {
   var members = members_();
   var today = today_();
   var players = {};
-  members.forEach(function (m) { players[m] = { stamps: 0, drawnToday: '', tickets: [] }; });
+  var days = {}; // 名前ごとの「引いた日」
+  members.forEach(function (m) { players[m] = { stamps: 0, drawnToday: '', tickets: [] }; days[m] = {}; });
   grows_(gsheet_()).forEach(function (r) {
     var p = players[String(r[2])];
     if (!p) return;
@@ -345,14 +348,26 @@ function gstate_() {
     if (ev === 'draw') {
       if (val === 's1') p.stamps += 1;
       if (val === 's3') p.stamps += 3;
-      if (day_(r[1]) === today) p.drawnToday = val;
+      var d = day_(r[1]);
+      if (d === today) p.drawnToday = val;
+      if (d >= G_BONUS_FROM) days[String(r[2])][d] = 1;
     } else if (ev === 'exchange') {
       p.stamps -= Math.abs(Number(val)) || 10;
     } else if (ev === 'ticket') {
       p.tickets.push({ id: String(r[0]), size: val === 'big' ? 'big' : 'small', at: ms_(r[1]), usedAt: ms_(r[6]), wish: String(r[5] || '') });
     }
   });
-  return { members: members, today: today, players: players, need: G_NEED };
+  // 2人そろって引いた日ごとに、2人ともおまけ。記録は増やさず、引いた記録から毎回数える
+  var pair = false;
+  if (members.length === 2) {
+    Object.keys(days[members[0]]).forEach(function (d) {
+      if (!days[members[1]][d]) return;
+      players[members[0]].stamps += G_BONUS;
+      players[members[1]].stamps += G_BONUS;
+      if (d === today) pair = true;
+    });
+  }
+  return { members: members, today: today, players: players, need: G_NEED, bonus: G_BONUS, pair: pair };
 }
 
 function gachaState(_, pass) {

@@ -680,6 +680,8 @@ hero.className = "hero" + (can ? "" : " drawn");
 $("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
 $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / " + gNeed() + "・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
+var pt = pairText();
+$("hm-hero-p").textContent = pt; $("hm-hero-p").hidden = !pt;
 }
 var st = $("hm-stats"); st.textContent = "";
 [["これから", todo.length, "", function () { goList("todo"); }], ["行った", done.length, "", function () { goList("done"); }]].forEach(function (s) {
@@ -1323,6 +1325,17 @@ return LUCK[hmix(name + "|" + ((G && G.today) || gDay())) % LUCK.length];
 // A small ticket carries a fortune of its own, fixed by the ticket, so it reads the same on both phones.
 function tLuck(t) { return LUCK[hmix("ticket|" + t.id) % 3]; }
 function tName(t) { return t.size === "big" ? "おねがい券" : "ちいさなおねがい券・" + tLuck(t); }
+// Both drawing on the same day earns each a bonus stamp; the server counts it. This is only the line that says where things stand.
+function pairText() {
+var me = gMe();
+if (!me || !G.bonus || G.members.length !== 2) return "";
+var other = G.members.filter(function (m) { return m !== me; })[0];
+var mine = G.players[me].drawnToday, theirs = G.players[other].drawnToday;
+if (mine && theirs) return "ふたりそろった！ボーナス +" + G.bonus;
+if (mine) return other + " も引くと、ふたりに +" + G.bonus;
+if (theirs) return other + " はもう引いたよ。引くとふたりに +" + G.bonus;
+return "ふたりとも引くと、スタンプ +" + G.bonus;
+}
 // How many stamps one small ticket costs. The server says; a server that does not say yet still asks for ten.
 function gNeed() { return (G && G.need) || 10; }
 function gToday(name, v) { return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v); }
@@ -1422,6 +1435,8 @@ if (lemon) cap.className = "capsule lemon";
 else if (/lemon/.test(cap.className)) cap.className = "capsule";
 $("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
 $("g-draw").hidden = !!p.drawnToday;
+var pt = pairText();
+$("g-pair").textContent = pt; $("g-pair").hidden = !pt;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";
 var dots = $("g-dots");
 dots.textContent = "";

@@ -360,5 +360,25 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   E.store['futari-gacha']=JSON.stringify({members:['たろう'],today:jst(T),players:{'たろう':{stamps:3,drawnToday:false,tickets:[]}}}); E.boot();
   assert(/スタンプ 3 \/ 10/.test(E.els['hm-hero-s'].textContent),'with a server that does not say, the page still counts to ten');
   await sleep(60);
+  // both drawing on the same day gives each a bonus stamp
+  T+=864e5; RND=0.5;
+  const stOf=n=>post('gachaState',null).result.players[n].stamps, t0=stOf('たろう'), h0=stOf('はな');
+  E.store['futari-gacha']=''; E.boot(); await sleep(60);
+  assert(E.els['hm-hero-p'].hidden===false && /ふたりとも引くと、スタンプ \+1/.test(E.els['hm-hero-p'].textContent),'home says what the pair bonus is: '+E.els['hm-hero-p'].textContent);
+  const hd=post('drawGacha','はな');
+  assert(hd.result.state.pair===false && stOf('はな')===h0+1 && stOf('たろう')===t0,'one person drawing gives no bonus yet');
+  E.boot(); await sleep(60);
+  assert(/はな はもう引いたよ。引くとふたりに \+1/.test(E.els['hm-hero-p'].textContent),'the other phone is told a draw would complete the pair');
+  E.els['t-gacha'].h.click(); await sleep(40); E.els['g-draw'].h.click(); await sleep(1500);
+  assert(stOf('たろう')===t0+2 && stOf('はな')===h0+2 && post('gachaState',null).result.pair===true,'when the second person draws, both get one extra stamp');
+  assert(E.els['g-pair'].hidden===false && /ふたりそろった！ボーナス \+1/.test(E.els['g-pair'].textContent) && /^(大吉|中吉|小吉|レモンサワー)！スタンプ1個 ゲット！$/.test(E.els['g-result'].textContent),'and the gacha page says so');
+  H.boot(); await sleep(60);
+  assert(/ふたりそろった/.test(H.els['hm-hero-p'].textContent) && new RegExp('スタンプ '+(h0+2)+' / 7').test(H.els['hm-hero-s'].textContent),'the first person sees the bonus arrive: '+H.els['hm-hero-s'].textContent);
+  sheets.gacha.rows.push(['o1',new RealDate('2026-12-01T12:00:00+09:00'),'たろう','draw','s1','',''],['o2',new RealDate('2026-12-01T13:00:00+09:00'),'はな','draw','s1','','']);
+  assert(stOf('たろう')===t0+3 && stOf('はな')===h0+3,'days before the bonus began earn none');
+  sheets.gacha.rows.pop(); sheets.gacha.rows.pop();
+  E.store['futari-gacha']=JSON.stringify({members:['たろう','はな'],need:7,today:jst(T),players:{'たろう':{stamps:3,drawnToday:false,tickets:[]},'はな':{stamps:1,drawnToday:false,tickets:[]}}}); E.boot();
+  assert(E.els['hm-hero-p'].hidden===true,'with a server that has no bonus, nothing is promised');
+  await sleep(60);
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

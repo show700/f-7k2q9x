@@ -301,5 +301,33 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   E.store['futari-gacha']='{"members":["x"],"players":{}}'; E.boot();
   assert(E.els['hm-hero'].hidden!==false ? true : !/undefined/.test(E.els['hm-hero-t'].textContent),'a broken saved copy is ignored');
   await sleep(60);
+  // a wish made with a ticket is shown to the other person
+  const allText=n=>(typeof n.textContent==='string'?n.textContent:'')+(n.childNodes||[]).map(allText).join('');
+  post('joinMember','はな'); RND=0.95; post('drawGacha','はな'); RND=0.5;
+  const tk=post('gachaState',null).result.players['はな'].tickets[0];
+  E.store['futari-gacha']=''; E.boot(); await sleep(60);
+  const cnt=c=>+((c.els['hm-sub'].textContent.match(/あたらしいことが(\d+)件/)||[0,0])[1]), c0=cnt(E);
+  assert(!/おねがい：/.test(allText(E.els['hm-news'])) && E.els['g-dot'].hidden===true,'an unused ticket shows nothing on the other phone');
+  T+=5000; post('useTicket',{name:'はな',id:tk.id,wish:'肩もみ'});
+  E.boot(); await sleep(60);
+  assert(/はな からのおねがい：肩もみ/.test(allText(E.els['hm-news'])) && E.els['hm-news-h'].hidden===false,'a wish from the other person appears on home: '+allText(E.els['hm-news']));
+  assert(cnt(E)===c0+1 && E.els['g-dot'].hidden===false,'it counts as news and puts a dot on the gacha tab: '+E.els['hm-sub'].textContent+' dot '+E.els['g-dot'].hidden);
+  const H=client(); H.store['futari-pass']=P; H.store['futari-me']='はな'; H.boot(); await sleep(60);
+  assert(!/おねがい：/.test(allText(H.els['hm-news'])),'the person who made the wish is not told about their own');
+  E.store['futari-seen']=String(T+1000); T+=2*864e5; E.boot(); await sleep(60);
+  assert(/肩もみ/.test(allText(E.els['hm-news'])) && cnt(E)===E.els['hm-news'].childNodes.length-1,'two days later it is still on home, no longer counted as new: '+E.els['hm-sub'].textContent+' / '+allText(E.els['hm-news']));
+  T+=2*864e5; E.boot(); await sleep(60);
+  assert(!/肩もみ/.test(allText(E.els['hm-news'])),'after three days it leaves the home screen');
+  // a single stamp comes with a fortune
+  E.els['t-gacha'].h.click(); await sleep(40);
+  E.els['g-draw'].h.click(); await sleep(1500);
+  const lk=(E.els['g-result'].textContent.match(/^(大吉|中吉|小吉|レモンサワー)！スタンプ1個 ゲット！$/)||[])[1];
+  assert(!!lk,'one stamp announces a fortune: '+E.els['g-result'].textContent);
+  E.boot();
+  assert(E.els['hm-hero-t'].textContent==='今日は「'+lk+'・スタンプ1個」でした','the same fortune is shown for the rest of the day: '+E.els['hm-hero-t'].textContent);
+  await sleep(60); H.boot(); await sleep(60); H.els['t-gacha'].h.click(); await sleep(40);
+  assert(allText(H.els['g-other']).indexOf('今日は「'+lk+'・スタンプ1個」を引きました')>=0,'and the other phone sees the same one');
+  const seen={}; for(let i=0;i<400;i++){const m=src.match(/function gLuck[\s\S]*?\n}/)[0]; seen[new Function('G','gDay','LUCK',m+';return gLuck')({today:'2026-'+i},null,["大吉","中吉","小吉","レモンサワー"])('たろう')]=1}
+  assert(Object.keys(seen).length===4,'all four fortunes come up over time');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

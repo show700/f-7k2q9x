@@ -649,7 +649,8 @@ var me = myName(), d = new Date();
 $("hm-hi").textContent = me ? "こんにちは、" + me + "さん" : "こんにちは";
 var todo = items.filter(function (i) { return !i.done; }), done = items.filter(function (i) { return i.done; });
 var fresh = loaded ? items.filter(function (it) { return newsOf(it).length; }) : [];
-$("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (fresh.length ? "・あたらしいことが" + fresh.length + "件" : "");
+var asks = wishes(), newCount = fresh.length + wishNew();
+$("hm-sub").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日（" + "日月火水木金土".charAt(d.getDay()) + "）" + (newCount ? "・あたらしいことが" + newCount + "件" : "");
 var plans = todo.filter(function (it) { return planDays(it) !== null; }).sort(function (a, b) { return planDays(a) - planDays(b); });
 var coming = plans.filter(function (it) { return planDays(it) >= 0; }), missed = plans.filter(function (it) { return planDays(it) < 0; });
 var nx = $("hm-next"), first = coming[0];
@@ -676,7 +677,7 @@ hero.hidden = !G || locked;
 if (!hero.hidden) {
 var can = !p || !p.drawnToday;
 hero.className = "hero" + (can ? "" : " drawn");
-$("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gLabel(p.drawnToday) + "」でした";
+$("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
 $("hm-hero-s").textContent = p ? "スタンプ " + p.stamps + " / 10・券 " + p.tickets.filter(function (t) { return !t.usedAt; }).length + "枚" : "名前を選ぶと引けます";
 $("hm-hero-b").textContent = can ? "1回ひく" : "ガチャを見る";
 }
@@ -685,7 +686,12 @@ var st = $("hm-stats"); st.textContent = "";
 st.appendChild(el("button", { type: "button", class: s[2], on: { click: s[3] } }, [el("b", { text: String(s[1]) }), el("small", { text: s[0] })]));
 });
 var hn = $("hm-news"); hn.textContent = "";
-$("hm-news-h").hidden = !fresh.length;
+$("hm-news-h").hidden = !fresh.length && !asks.length;
+asks.slice(0, 3).forEach(function (w) {
+var pp = el("p", { text: w.who + " からのおねがい：" + w.t.wish });
+pp.appendChild(el("small", { text: [md(w.t.usedAt), w.t.size === "big" ? "おねがい券" : "ちいさなおねがい券"].join("・") }));
+hn.appendChild(el("button", { type: "button", class: "nrow ask", on: { click: function () { setTab("gacha"); } } }, [el("span", { class: "av", text: w.who.slice(0, 1) }), pp]));
+});
 fresh.slice(0, 6).forEach(function (it) {
 var nw = newsOf(it)[0];
 var who = nw === "add" ? it.by : nw === "done" ? it.doneBy : it.reviewBy;
@@ -1303,6 +1309,25 @@ var G = null;
 var gBusy = false;
 function gMe() { var n = myName(); return G && G.members.indexOf(n) >= 0 ? n : ""; }
 function gLabel(v) { return v === "s1" ? "スタンプ1個" : v === "s3" ? "スタンプ3個" : v === "big" ? "おねがい券" : ""; }
+// A single stamp also tells a fortune. It is worked out from the name and the day, so both phones show the same one.
+var LUCK = ["大吉", "中吉", "小吉", "レモンサワー"];
+function gLuck(name) {
+var s = name + "|" + ((G && G.today) || gDay()), h = 2166136261;
+for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+return LUCK[(h >>> 0) % LUCK.length];
+}
+function gToday(name, v) { return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v); }
+// A wish the other person made with a ticket: on the home screen while it is new, and for three days after.
+function wishes() {
+var me = gMe(), out = [];
+if (!me) return out;
+G.members.forEach(function (m) {
+if (m !== me) G.players[m].tickets.forEach(function (t) { if (t.usedAt && (t.usedAt > seenAt || Date.now() - t.usedAt < 3 * 864e5)) out.push({ who: m, t: t }); });
+});
+return out.sort(function (a, b) { return b.t.usedAt - a.t.usedAt; });
+}
+function wishNew() { return wishes().filter(function (w) { return w.t.usedAt > seenAt; }).length; }
 function gErr(e) {
 if (authFail(e)) { closeSheet(); return; }
 toast("通信できませんでした。電波を確認して、もう一度どうぞ");
@@ -1327,7 +1352,7 @@ G = c;
 function gBar() {
 if (G) { try { localStorage.setItem("futari-gacha", JSON.stringify(G)); } catch (e) {} }
 var me = G ? gMe() : "", p = me ? G.players[me] : null;
-$("g-dot").hidden = !G || locked || !!(p && p.drawnToday);
+$("g-dot").hidden = !G || locked || (!!(p && p.drawnToday) && !wishNew());
 if (tab === "home") renderHome();
 if (tab === "gacha" && !gBusy) { var ok = !!(G && me); $("gacha-view").hidden = !ok; $("g-empty").hidden = ok; }
 }
@@ -1383,7 +1408,7 @@ try { inp.focus(); } catch (e) {}
 }
 function gRender(msg) {
 var me = gMe(), p = G.players[me];
-$("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gLabel(p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
+$("g-result").textContent = msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
 $("g-draw").hidden = !!p.drawnToday;
 $("g-stamp-label").textContent = "スタンプ " + p.stamps + "個";
 var dots = $("g-dots");
@@ -1401,7 +1426,7 @@ var ob = $("g-other");
 ob.textContent = "";
 if (!other) { ob.appendChild(el("p", { class: "hint", text: "まだ登録されていません" })); return; }
 var q = G.players[other];
-ob.appendChild(el("p", { class: "hint", text: (q.drawnToday ? "今日は「" + gLabel(q.drawnToday) + "」を引きました" : "今日はまだ引いていません") + "／スタンプ " + q.stamps + "個" }));
+ob.appendChild(el("p", { class: "hint", text: (q.drawnToday ? "今日は「" + gToday(other, q.drawnToday) + "」を引きました" : "今日はまだ引いていません") + "／スタンプ " + q.stamps + "個" }));
 q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt || a.at); }).slice(0, 6).forEach(function (t) { ob.appendChild(ticketNode(t, false)); });
 }
 // Who is holding this phone is asked once, right after the first unlock, with a button per person.
@@ -1436,7 +1461,7 @@ if (!res) { cap.className = "capsule"; if (G && gMe() && !locked) gRender(""); r
 G = res.state;
 cap.className = "capsule open" + (res.result === "big" ? " big" : "");
 gBar();
-gRender(res.already ? "" : res.result === "big" ? "大当たり！「おねがい券」をゲット！" : gLabel(res.result) + " ゲット！");
+gRender(res.already ? "" : res.result === "big" ? "大当たり！「おねがい券」をゲット！" : (res.result === "s1" ? gLuck(gMe()) + "！" : "") + gLabel(res.result) + " ゲット！");
 if (bigWin) jackpot();
 else if (!res.already) { buzz(18); if (res.result === "s3") confetti(); }
 }, bigWin ? 2300 : Math.max(0, 1300 - (Date.now() - t0)));

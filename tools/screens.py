@@ -68,10 +68,11 @@ def mock_for(page):
 def build(page, mock, action, head="", tail=""):
     """One screen as a page of its own: the app with sample data, then `action` once it has loaded.
     `head` runs before the app, `tail` after the action is set up (test/browser.test.py uses both)."""
-    if action == "WHO":
-        mock, action = mock.replace('localStorage.setItem("futari-me","たろう");', 'localStorage.removeItem("futari-me");'), ""
-    if action == "LOCK":
-        mock, action = mock.replace('localStorage.setItem("futari-pass","x");', 'localStorage.removeItem("futari-pass");'), ""
+    for start, key in (("WHO", "futari-me"), ("LOCK", "futari-pass")):
+        if action == start:  # begin without a name / without a password instead of doing something
+            line = re.compile(r'localStorage\.setItem\("%s",[^)]*\);' % key)
+            assert len(line.findall(mock)) == 1, f"preview_mock.js must set {key} exactly once"
+            mock, action = line.sub('localStorage.removeItem("%s");' % key, mock), ""
     at = page.index("<script>")
     return (page[:at] + FREEZE + "<script>\n" + mock + head + "</script>" + page[at:]
             + f"<script>setTimeout(function(){{{action}}},400)</script>" + tail)

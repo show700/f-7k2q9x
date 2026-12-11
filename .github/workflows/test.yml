@@ -1,4 +1,4 @@
-# main に送るたびに、組み立て直した index.html がコミットと同じか、テストが通るかを確かめる。
+# main に送るたびに、手元の「npm run check」と同じ確認を走らせる。
 name: test
 on:
   push:
@@ -14,13 +14,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - name: 開発用の道具を入れる
+        run: npm ci
       - name: index.html は src/ から作ったものと同じか
-        run: |
-          python3 tools/build.py
-          git diff --exit-code -- index.html
+        run: python3 tools/build.py --verify
+      - name: 書式（npm run format で直る）
+        run: npx prettier --check .
+      - name: 静的チェック（定義のない名前・使っていない変数）
+        run: npm run lint
       - name: 画面の動き
-        run: node test/app.test.js | tee out.txt && ! grep -q '^FAIL' out.txt
-      - name: 保存済み画面の仕組み
-        run: node test/sw.test.js | tee out2.txt && ! grep -q '^FAIL' out2.txt
+        run: npm test
       - name: 本物のブラウザでの配置と操作
         run: python3 test/browser.test.py | tee out3.txt && ! grep -q '^FAIL' out3.txt

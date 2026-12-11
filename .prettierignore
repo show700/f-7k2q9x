@@ -1,0 +1,10 @@
+# Built or served as-is: their bytes are compared with what is live, so they are not reformatted.
+index.html
+src/index.template.html
+sw.js
+manifest.webmanifest
+server/Code.gs
+# Written for people; tables and line breaks are kept as typed.
+*.md
+out/
+package-lock.json

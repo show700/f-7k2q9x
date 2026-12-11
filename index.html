@@ -72,7 +72,9 @@ font-size: 25px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance;
 .tadd-wrap { flex: 1; max-width: 110px; display: flex; justify-content: center; }
 .tadd { width: 56px; height: 56px; margin-top: -24px; border-radius: 50%; border: 0; background: var(--apricot); color: var(--ink); font-size: 24px; line-height: 1; padding: 0; box-shadow: 0 6px 16px -4px rgba(233,149,85,.7), 0 0 0 5px var(--card); transition: transform .1s; }
 .tadd:active { transform: scale(.94); }
-.hm-head { padding: 22px 2px 4px; }
+.hm-head { padding: 22px 2px 4px; position: relative; }
+.rule-btn { position: absolute; right: 0; top: 24px; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: var(--r-pill); padding: 7px 14px; min-height: 36px; font-size: 13px; font-weight: 700; }
+.info { margin: 0 0 16px; padding-left: 1.25em; display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.65; }
 .hm-head h1 { margin: 0; font-weight: 700; font-size: 24px; line-height: 1.35; }
 .hm-head p { margin: 2px 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .hero { position: relative; overflow: hidden; display: block; width: 100%; text-align: left; border: 0; border-radius: 20px; padding: 18px; color: var(--ink); background: linear-gradient(135deg, #FFD08F, #FFAE9A); box-shadow: 0 10px 24px -12px rgba(233,149,85,.55); }
@@ -577,7 +579,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <div id="mem-body"></div>
 </section>
 <section class="page" id="pg-gacha" hidden>
-<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p></div>
+<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p><button type="button" class="rule-btn" id="g-rules">ルール</button></div>
 <p class="empty" id="g-empty" hidden></p>
 <div id="gacha-view" hidden>
 <div class="capsule-wrap"><div class="capsule" id="g-cap"><i></i></div></div>
@@ -603,7 +605,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <section class="page" id="pg-list" hidden>
 <div class="top" id="top">
 <header class="head2">
-<h1><span>いきたい</span>リスト</h1>
+<h1>リスト</h1>
 <div class="hbtns">
 <button type="button" class="hbtn" id="q-open" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
 <button type="button" class="hbtn" id="opt-open" aria-label="並び順と表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
@@ -645,7 +647,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
 <button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
 <button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
-<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
+<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
 <button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
 <button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
 </nav>
@@ -653,7 +655,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 <div class="grip"></div>
 <div class="sheet-head">
-<h2 id="sheet-title">いきたいを追加</h2>
+<h2 id="sheet-title">追加</h2>
 <button type="button" class="x" data-close aria-label="とじる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <form id="item-form" novalidate>
@@ -794,6 +796,10 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
+</div>
+<div id="info-view" hidden>
+<ul class="info" id="info-body"></ul>
+<div class="btns"><button type="button" class="secondary" id="info-rules">ガチャのルールを見る</button><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="trash-view" hidden>
 <p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>
@@ -1360,6 +1366,7 @@ $("who-view").hidden = which !== "who";
 $("detail-view").hidden = which !== "detail";
 $("trash-view").hidden = which !== "trash";
 $("opt-view").hidden = which !== "opt";
+$("info-view").hidden = which !== "info";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
@@ -1468,13 +1475,12 @@ $("i-undo").hidden = !(it && it.done);
 $("i-del").textContent = "このカードを消す";
 setSeg("i-kind", form.kind);
 renderFormTags();
-openSheet("item", it ? "カードをなおす" : "いきたいを追加");
+openSheet("item", it ? "カードをなおす" : "追加");
 var d = !it && !blank ? draftRead() : null;
 if (d) {
 draftFill(d);
 toast("書きかけを戻しました", function () { draftClear(); if (!$("item-form").hidden && !form.id) openForm(null, true); });
 }
-if (!it) { try { $("i-url").focus(); } catch (e) {} }
 }
 function addNewTag() {
 var v = $("i-newtag").value.trim().slice(0, 12);
@@ -1875,7 +1881,7 @@ viewDraw();
 function openDetail(it) {
 detailId = it.id;
 renderDetail();
-openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行ったところ") : "いきたい");
+openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行ったところ") : it.kind === "do" ? "やりたいこと" : it.kind === "food" ? "食べたいもの" : "行きたいところ");
 }
 function setDone(it) {
 justDone = it.id;
@@ -2182,7 +2188,6 @@ if (isInsta(s.url)) {
 $("i-insta").value = safeUrl(s.url);
 setMore(true);
 $("i-hint").textContent = "インスタから追加します。なまえは、あとからでも入れられます。";
-try { $("i-title").focus(); } catch (e) {}
 return;
 }
 $("i-url").value = safeUrl(s.url);
@@ -2328,6 +2333,7 @@ if (!gas || locked) return;
 try { G = await api("gachaState"); } catch (e) { if (authFail(e)) return; }
 gBar();
 askWho();
+whatsNew();
 }
 // The last known gacha state is kept on the phone so the home card appears at once; the server still decides every draw.
 function gDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
@@ -2434,6 +2440,41 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 }
 // Who is holding this phone is asked once, right after the first unlock, with a button per person.
 var whoAsked = false;
+// Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
+// each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
+var WHATS_V = "2026-12-11";
+var WHATS = [
+"ガチャ：スタンプ1個の日はおみくじ付き。同じ日にふたりとも引くと、ふたりにスタンプが1個おまけ。スタンプは7個で券と交換できます。",
+"おねがい券：使うと相手のホームに出ます。お願いされた人が「叶えた！」を押すと完了です。",
+"ホーム：「あたらしいこと」がいちばん上に来ました。下から出る画面は、下にスワイプでも閉じられます。"
+];
+function infoShow(title, lines, withRules) {
+var box = $("info-body"); box.textContent = "";
+lines.forEach(function (t) { box.appendChild(el("li", { text: t })); });
+$("info-rules").hidden = !withRules;
+openSheet("info", title);
+}
+function whatsNew() {
+var seen = ""; try { seen = localStorage.getItem("futari-whatsnew") || ""; } catch (e) {}
+if (seen === WHATS_V || locked || readOnly || sharedIn || !G || !gMe() || !$("backdrop").hidden) return;
+try { localStorage.setItem("futari-whatsnew", WHATS_V); } catch (e) { return; }
+infoShow("新しくなったこと", WHATS, true);
+}
+function openRules() {
+var need = gNeed(), bonus = G && G.bonus;
+var lines = [
+"ガチャは1日1回。日付が変わると、また引けます。",
+"出るもの：スタンプ1個（60%）、スタンプ3個（30%）、大当たり「おねがい券」（10%）。",
+"スタンプ1個の日は、おみくじ付き。大吉・中吉・小吉・レモンサワーのどれかが出ます（もらえるのはどれもスタンプ1個）。",
+"スタンプ" + need + "個で「ちいさなおねがい券」1枚と交換できます。"
+];
+if (bonus) lines.push("同じ日にふたりとも引くと、ふたりにスタンプが" + bonus + "個おまけで付きます。");
+lines.push("券は使うまで持っていられます。使うときに、おねがいの内容を書きます（書き直しはできません）。");
+lines.push("券を使うと、相手のホームにおねがいが出ます。お願いされた人が「叶えた！」を押すと完了です。");
+infoShow("ガチャのルール", lines, false);
+}
+$("g-rules").addEventListener("click", openRules);
+$("info-rules").addEventListener("click", openRules);
 function askWho() {
 if (whoAsked || locked || readOnly || !G || gMe() || sharedIn || !$("backdrop").hidden) return;
 whoAsked = true;

@@ -34,7 +34,7 @@
 <div id="mem-body"></div>
 </section>
 <section class="page" id="pg-gacha" hidden>
-<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p></div>
+<div class="hm-head"><h1>ガチャ</h1><p id="g-who">1日1回ひけます</p><button type="button" class="rule-btn" id="g-rules">ルール</button></div>
 <p class="empty" id="g-empty" hidden></p>
 <div id="gacha-view" hidden>
 <div class="capsule-wrap"><div class="capsule" id="g-cap"><i></i></div></div>
@@ -60,7 +60,7 @@
 <section class="page" id="pg-list" hidden>
 <div class="top" id="top">
 <header class="head2">
-<h1><span>いきたい</span>リスト</h1>
+<h1>リスト</h1>
 <div class="hbtns">
 <button type="button" class="hbtn" id="q-open" aria-label="さがす"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
 <button type="button" class="hbtn" id="opt-open" aria-label="並び順と表示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="8.5" cy="17" r="2.4"/></svg></button>
@@ -102,7 +102,7 @@
 <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
 <button type="button" id="t-home" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5v-6h4v6"/></svg>ホーム</button>
 <button type="button" id="t-list" data-t="list"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9.5h8M8 14.5h5"/></svg>リスト</button>
-<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="いきたいを追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
+<span class="tadd-wrap"><button type="button" class="tadd" id="add-btn" aria-label="追加"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></span>
 <button type="button" id="t-mem" data-t="mem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.8"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg>思い出</button>
 <button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
 </nav>
@@ -110,7 +110,7 @@
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 <div class="grip"></div>
 <div class="sheet-head">
-<h2 id="sheet-title">いきたいを追加</h2>
+<h2 id="sheet-title">追加</h2>
 <button type="button" class="x" data-close aria-label="とじる"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <form id="item-form" novalidate>
@@ -251,6 +251,10 @@
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
+</div>
+<div id="info-view" hidden>
+<ul class="info" id="info-body"></ul>
+<div class="btns"><button type="button" class="secondary" id="info-rules">ガチャのルールを見る</button><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="trash-view" hidden>
 <p class="hint">消したカードは30日間ここに残ります。「もどす」でリストに戻せます。</p>

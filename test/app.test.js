@@ -28,7 +28,8 @@ const names=Object.keys(env);
 const server=new Function(...names,gsrc+';return {doPost,listItems,saveItem};')(...names.map(k=>env[k]));
 const P='CHANGE-ME';
 const fetch=async(u,o)=>{await new Promise(r=>setTimeout(r,3));const out=server.doPost({postData:{contents:o.body}});return {ok:true,status:200,json:async()=>JSON.parse(out.t)}};
-function client(search){const els={},store={},win={};let vis='visible';const dh={};
+const WHATS_V=(src.match(/var WHATS_V = "([^"]+)"/)||[])[1];
+function client(search){const els={},store={'futari-whatsnew':WHATS_V},win={};let vis='visible';const dh={};
   const document={getElementById:id=>els[id]||(els[id]=Object.assign(mkEl(id),['backdrop','jp','q-wrap','lock','tip','news','crop','viewer'].includes(id)?{hidden:true}:{})),createElement:t=>mkEl(t),createTextNode:t=>({text:t}),addEventListener(t,f){dh[t]=f},get visibilityState(){return vis}};
   const location={search:search||'',pathname:'/f/'};let replaced=null;
   let depth=0,left=false;const history={pushState(){depth++},replaceState(a,b,c){if(c!==undefined)replaced=c;location.search=''},back(){left=true}};
@@ -452,5 +453,18 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(shownRows===4 && !!more && /^ほか \d+件を見る$/.test(more.textContent),'only four news rows show at first: '+shownRows+' / '+(more&&more.textContent));
   more.h.click();
   assert(E.els['hm-news'].childNodes.filter(n=>/nrow/.test(n.className)&&!n.hidden).length>=6 && !E.els['hm-news'].childNodes.find(n=>n.className==='more'),'the line opens the rest');
+  // wording: the list and the add sheet are not only about places to go
+  E.boot(); await sleep(80);
+  E.els['add-btn'].h.click();
+  assert(E.els['sheet-title'].textContent==='追加','the add sheet is simply called add: '+E.els['sheet-title'].textContent);
+  E.els.backdrop.h.click({target:E.els.backdrop});
+  // the gacha explains itself, and a phone is told once what changed
+  E.els['t-gacha'].h.click(); await sleep(40); E.els['g-rules'].h.click();
+  assert(E.els['info-view'].hidden===false && E.els['sheet-title'].textContent==='ガチャのルール' && /スタンプ7個で「ちいさなおねがい券」1枚/.test(allText(E.els['info-body'])) && /ふたりとも引くと/.test(allText(E.els['info-body'])),'the rules sheet states the current numbers');
+  E.els.backdrop.h.click({target:E.els.backdrop});
+  delete E.store['futari-whatsnew']; E.boot(); await sleep(80);
+  assert(E.els.backdrop.hidden===false && E.els['sheet-title'].textContent==='新しくなったこと' && E.els['info-body'].childNodes.length===3 && E.store['futari-whatsnew']===WHATS_V,'what changed is shown once after an update');
+  E.boot(); await sleep(80);
+  assert(E.els.backdrop.hidden===true,'and not again');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

@@ -501,6 +501,7 @@ $("who-view").hidden = which !== "who";
 $("detail-view").hidden = which !== "detail";
 $("trash-view").hidden = which !== "trash";
 $("opt-view").hidden = which !== "opt";
+$("info-view").hidden = which !== "info";
 $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
@@ -609,13 +610,12 @@ $("i-undo").hidden = !(it && it.done);
 $("i-del").textContent = "このカードを消す";
 setSeg("i-kind", form.kind);
 renderFormTags();
-openSheet("item", it ? "カードをなおす" : "いきたいを追加");
+openSheet("item", it ? "カードをなおす" : "追加");
 var d = !it && !blank ? draftRead() : null;
 if (d) {
 draftFill(d);
 toast("書きかけを戻しました", function () { draftClear(); if (!$("item-form").hidden && !form.id) openForm(null, true); });
 }
-if (!it) { try { $("i-url").focus(); } catch (e) {} }
 }
 function addNewTag() {
 var v = $("i-newtag").value.trim().slice(0, 12);
@@ -1016,7 +1016,7 @@ viewDraw();
 function openDetail(it) {
 detailId = it.id;
 renderDetail();
-openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行ったところ") : "いきたい");
+openSheet("detail", it.done ? (it.kind === "do" ? "やったこと" : "行ったところ") : it.kind === "do" ? "やりたいこと" : it.kind === "food" ? "食べたいもの" : "行きたいところ");
 }
 function setDone(it) {
 justDone = it.id;
@@ -1323,7 +1323,6 @@ if (isInsta(s.url)) {
 $("i-insta").value = safeUrl(s.url);
 setMore(true);
 $("i-hint").textContent = "インスタから追加します。なまえは、あとからでも入れられます。";
-try { $("i-title").focus(); } catch (e) {}
 return;
 }
 $("i-url").value = safeUrl(s.url);
@@ -1469,6 +1468,7 @@ if (!gas || locked) return;
 try { G = await api("gachaState"); } catch (e) { if (authFail(e)) return; }
 gBar();
 askWho();
+whatsNew();
 }
 // The last known gacha state is kept on the phone so the home card appears at once; the server still decides every draw.
 function gDay() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
@@ -1575,6 +1575,41 @@ q.tickets.slice().sort(function (a, b) { return (b.usedAt || b.at) - (a.usedAt |
 }
 // Who is holding this phone is asked once, right after the first unlock, with a button per person.
 var whoAsked = false;
+// Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
+// each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
+var WHATS_V = "2026-12-11";
+var WHATS = [
+"ガチャ：スタンプ1個の日はおみくじ付き。同じ日にふたりとも引くと、ふたりにスタンプが1個おまけ。スタンプは7個で券と交換できます。",
+"おねがい券：使うと相手のホームに出ます。お願いされた人が「叶えた！」を押すと完了です。",
+"ホーム：「あたらしいこと」がいちばん上に来ました。下から出る画面は、下にスワイプでも閉じられます。"
+];
+function infoShow(title, lines, withRules) {
+var box = $("info-body"); box.textContent = "";
+lines.forEach(function (t) { box.appendChild(el("li", { text: t })); });
+$("info-rules").hidden = !withRules;
+openSheet("info", title);
+}
+function whatsNew() {
+var seen = ""; try { seen = localStorage.getItem("futari-whatsnew") || ""; } catch (e) {}
+if (seen === WHATS_V || locked || readOnly || sharedIn || !G || !gMe() || !$("backdrop").hidden) return;
+try { localStorage.setItem("futari-whatsnew", WHATS_V); } catch (e) { return; }
+infoShow("新しくなったこと", WHATS, true);
+}
+function openRules() {
+var need = gNeed(), bonus = G && G.bonus;
+var lines = [
+"ガチャは1日1回。日付が変わると、また引けます。",
+"出るもの：スタンプ1個（60%）、スタンプ3個（30%）、大当たり「おねがい券」（10%）。",
+"スタンプ1個の日は、おみくじ付き。大吉・中吉・小吉・レモンサワーのどれかが出ます（もらえるのはどれもスタンプ1個）。",
+"スタンプ" + need + "個で「ちいさなおねがい券」1枚と交換できます。"
+];
+if (bonus) lines.push("同じ日にふたりとも引くと、ふたりにスタンプが" + bonus + "個おまけで付きます。");
+lines.push("券は使うまで持っていられます。使うときに、おねがいの内容を書きます（書き直しはできません）。");
+lines.push("券を使うと、相手のホームにおねがいが出ます。お願いされた人が「叶えた！」を押すと完了です。");
+infoShow("ガチャのルール", lines, false);
+}
+$("g-rules").addEventListener("click", openRules);
+$("info-rules").addEventListener("click", openRules);
 function askWho() {
 if (whoAsked || locked || readOnly || !G || gMe() || sharedIn || !$("backdrop").hidden) return;
 whoAsked = true;

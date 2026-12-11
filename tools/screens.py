@@ -8,7 +8,7 @@
 Animations and the text cursor are switched off and the clock is fixed, so an unchanged
 screen gives an identical picture. Needs google-chrome and, for --compare, Pillow.
 """
-import argparse, pathlib, subprocess, sys
+import argparse, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 G = "document.getElementById"
@@ -39,6 +39,7 @@ SCREENS = {
     "home_bottom": 'setTimeout(function(){window.scrollTo(0,99999)},100)',
     "gacha_bottom": f'{G}("t-gacha").click();setTimeout(function(){{window.scrollTo(0,99999)}},100)',
     "memories_bottom": f'{G}("t-mem").click();setTimeout(function(){{window.scrollTo(0,99999)}},100)',
+    "rules": f'{G}("t-gacha").click();{G}("g-rules").click()',
     "who": "WHO",
     "lock": "LOCK",
 }
@@ -48,6 +49,10 @@ FREEZE = "<style>*,*::before,*::after{animation:none!important;transition:none!i
 def shoot(page_path, out_dir):
     page = pathlib.Path(page_path).read_text(encoding="utf-8")
     mock = (root / "tools" / "preview_mock.js").read_text(encoding="utf-8")
+    # The once-per-update note would cover every screen; mark it as already seen for this page's version.
+    seen = re.search(r'var WHATS_V = "([^"]+)"', page)
+    if seen:
+        mock += '\ntry{localStorage.setItem("futari-whatsnew","%s")}catch(e){}' % seen.group(1)
     out = pathlib.Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     at = page.index("<script>")

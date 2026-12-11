@@ -380,5 +380,23 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   E.store['futari-gacha']=JSON.stringify({members:['たろう','はな'],need:7,today:jst(T),players:{'たろう':{stamps:3,drawnToday:false,tickets:[]},'はな':{stamps:1,drawnToday:false,tickets:[]}}}); E.boot();
   assert(E.els['hm-hero-p'].hidden===true,'with a server that has no bonus, nothing is promised');
   await sleep(60);
+  // the sheet that comes up from the bottom can be dragged back down
+  E.boot(); await sleep(60);
+  const sh=()=>E.els.sheet, touch=(y)=>({touches:[{clientY:y}],cancelable:true,preventDefault(){}});
+  E.els['add-btn'].h.click();
+  assert(E.els.backdrop.hidden===false,'the add sheet is open');
+  sh().h.touchstart(touch(200)); sh().h.touchmove(touch(230)); sh().h.touchend({});
+  await sleep(220);
+  assert(E.els.backdrop.hidden===false && !sh().style.transform,'a short drag lets the sheet spring back');
+  sh().h.touchstart(touch(200)); sh().h.touchmove(touch(260)); sh().h.touchmove(touch(360)); 
+  assert(/translateY\(160px\)/.test(sh().style.transform),'the sheet follows the finger: '+sh().style.transform);
+  sh().h.touchend({}); await sleep(220);
+  assert(E.els.backdrop.hidden===true && !sh().style.transform,'a long drag down closes it');
+  E.els['add-btn'].h.click(); sh().scrollTop=120;
+  sh().h.touchstart(touch(200)); sh().h.touchmove(touch(400)); sh().h.touchend({}); await sleep(220);
+  assert(E.els.backdrop.hidden===false,'dragging while the sheet is scrolled down only scrolls');
+  sh().scrollTop=0; sh().h.touchstart(touch(300)); sh().h.touchmove(touch(200)); sh().h.touchmove(touch(500)); sh().h.touchend({}); await sleep(220);
+  assert(E.els.backdrop.hidden===false,'a drag that starts upward is a scroll, not a close');
+  E.els.backdrop.hidden=true;
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

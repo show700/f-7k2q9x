@@ -505,7 +505,37 @@ $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
 }
-function closeSheet() { $("backdrop").hidden = true; titleSeq++; }
+function closeSheet() { $("backdrop").hidden = true; titleSeq++; sheetRest(); }
+// The sheet comes up from the bottom, so it also goes back down: drag it down from its top and let go.
+// A short or slow drag springs back; closing this way does what the close button does.
+var drag = null;
+function sheetRest() { var s = $("sheet").style; s.transition = ""; s.transform = ""; s.animation = ""; drag = null; }
+function sheetDismiss() { if (!(!$("item-form").hidden && backToDetail())) closeSheet(); }
+$("sheet").addEventListener("touchstart", function (e) {
+drag = e.touches.length === 1 && ($("sheet").scrollTop || 0) <= 0 ? { y: e.touches[0].clientY, t: Date.now(), d: 0, on: false } : null;
+}, { passive: true });
+$("sheet").addEventListener("touchmove", function (e) {
+if (!drag) return;
+var d = e.touches[0].clientY - drag.y;
+if (!drag.on) {
+if (d < 8) { if (d < -8) drag = null; return; }
+drag.on = true;
+$("sheet").style.animation = "none"; $("sheet").style.transition = "none";
+}
+drag.d = Math.max(0, d);
+$("sheet").style.transform = "translateY(" + drag.d + "px)";
+if (e.cancelable) e.preventDefault();
+}, { passive: false });
+function sheetDrop() {
+if (!drag || !drag.on) { drag = null; return; }
+var fast = drag.d > 40 && drag.d / Math.max(1, Date.now() - drag.t) > 0.6, go = drag.d > 110 || fast;
+drag = null;
+$("sheet").style.transition = "transform .18s ease-out";
+$("sheet").style.transform = go ? "translateY(100%)" : "";
+if (go) setTimeout(function () { if (!$("backdrop").hidden) sheetDismiss(); sheetRest(); }, 170);
+}
+$("sheet").addEventListener("touchend", sheetDrop);
+$("sheet").addEventListener("touchcancel", sheetDrop);
 function renderFormTags() {
 var box = $("i-tags");
 box.textContent = "";

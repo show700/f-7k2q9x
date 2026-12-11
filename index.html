@@ -386,12 +386,12 @@ pointer-events: none;
 .backdrop { position: fixed; inset: 0; background: rgba(75, 53, 42, .38); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
 .backdrop[hidden] { display: none; }
 .sheet {
-width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto;
+width: 100%; max-width: 520px; max-height: 92%; overflow-y: auto; overscroll-behavior: contain;
 background: var(--paper); border-radius: 24px 24px 0 0; padding: 10px 18px 22px; box-shadow: 0 -10px 40px rgba(75,53,42,.18);
 animation: rise .22s ease-out both;
 }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
-.grip { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.grip { width: 44px; height: 5px; border-radius: 3px; background: #E5CDB6; margin: 0 auto 10px; }
 .sheet h2 { margin: 0 0 12px; font-weight: 700; font-size: 19px; }
 .sheet form { display: flex; flex-direction: column; gap: 14px; }
 .sheet form[hidden] { display: none; }
@@ -641,7 +641,7 @@ radial-gradient(circle at 100% 18%, #FFEBD9 0, transparent 38%); background-repe
 <button type="button" id="t-gacha" data-t="gacha"><i class="dot" id="g-dot" hidden></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13"/></svg>ガチャ</button>
 </nav>
 <div class="backdrop" id="backdrop" hidden>
-<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
 <div class="grip"></div>
 <div class="sheet-head">
 <h2 id="sheet-title">いきたいを追加</h2>
@@ -1355,7 +1355,37 @@ $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
 }
-function closeSheet() { $("backdrop").hidden = true; titleSeq++; }
+function closeSheet() { $("backdrop").hidden = true; titleSeq++; sheetRest(); }
+// The sheet comes up from the bottom, so it also goes back down: drag it down from its top and let go.
+// A short or slow drag springs back; closing this way does what the close button does.
+var drag = null;
+function sheetRest() { var s = $("sheet").style; s.transition = ""; s.transform = ""; s.animation = ""; drag = null; }
+function sheetDismiss() { if (!(!$("item-form").hidden && backToDetail())) closeSheet(); }
+$("sheet").addEventListener("touchstart", function (e) {
+drag = e.touches.length === 1 && ($("sheet").scrollTop || 0) <= 0 ? { y: e.touches[0].clientY, t: Date.now(), d: 0, on: false } : null;
+}, { passive: true });
+$("sheet").addEventListener("touchmove", function (e) {
+if (!drag) return;
+var d = e.touches[0].clientY - drag.y;
+if (!drag.on) {
+if (d < 8) { if (d < -8) drag = null; return; }
+drag.on = true;
+$("sheet").style.animation = "none"; $("sheet").style.transition = "none";
+}
+drag.d = Math.max(0, d);
+$("sheet").style.transform = "translateY(" + drag.d + "px)";
+if (e.cancelable) e.preventDefault();
+}, { passive: false });
+function sheetDrop() {
+if (!drag || !drag.on) { drag = null; return; }
+var fast = drag.d > 40 && drag.d / Math.max(1, Date.now() - drag.t) > 0.6, go = drag.d > 110 || fast;
+drag = null;
+$("sheet").style.transition = "transform .18s ease-out";
+$("sheet").style.transform = go ? "translateY(100%)" : "";
+if (go) setTimeout(function () { if (!$("backdrop").hidden) sheetDismiss(); sheetRest(); }, 170);
+}
+$("sheet").addEventListener("touchend", sheetDrop);
+$("sheet").addEventListener("touchcancel", sheetDrop);
 function renderFormTags() {
 var box = $("i-tags");
 box.textContent = "";

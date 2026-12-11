@@ -423,5 +423,34 @@ const post=(fn,arg)=>JSON.parse(server.doPost({postData:{contents:JSON.stringify
   assert(/はな の今日のおみくじは レモンサワー/.test(allText(E.els['hm-news'])),"so is the other person's lemon sour");
   H.boot(); await sleep(60);
   assert(!/レモンサワー/.test(allText(H.els['hm-news'])),'nobody is given news about their own draw');
+  // a half-written new card comes back the next time the form opens
+  E.boot(); await sleep(60);
+  E.els['add-btn'].h.click(); E.els['i-title'].value='かきかけのお店'; E.els['i-memo'].value='あとで調べる';
+  E.els.sheet.h.touchstart(touch(200)); E.els.sheet.h.touchmove(touch(260)); E.els.sheet.h.touchmove(touch(400)); E.els.sheet.h.touchend({}); await sleep(220);
+  assert(E.els.backdrop.hidden===true && /かきかけのお店/.test(E.store['futari-draft']||''),'closing a half-written card keeps it');
+  E.els['add-btn'].h.click();
+  assert(E.els['i-title'].value==='かきかけのお店' && E.els['i-memo'].value==='あとで調べる' && /書きかけを戻しました/.test(E.els.toast.textContent),'opening the form again brings it back: '+E.els['i-title'].value);
+  const nBefore=sheets.items.rows.length;
+  E.els['item-form'].h.submit({preventDefault(){}}); await sleep(80);
+  assert(!E.store['futari-draft'] && sheets.items.rows.length===nBefore+1,'saving it clears the kept copy');
+  const fl=findNode(E.els.list,n=>/ flash/.test(n.className||''));
+  assert(!!fl && /かきかけのお店/.test(allText(fl)) && E.els.backdrop.hidden===true,'the new card is marked to glow in the list: '+(fl&&fl.className));
+  E.els['add-btn'].h.click();
+  assert(E.els['i-title'].value==='','a fresh form is empty after that');
+  E.els['i-title'].value='やめるやつ'; E.els.backdrop.h.click({target:E.els.backdrop});
+  E.els['add-btn'].h.click(); findNode(E.els.toast,n=>n.className==='undo').h.click();
+  assert(E.els['i-title'].value==='' && !E.store['futari-draft'],'the kept copy can be thrown away from the notice');
+  E.els.backdrop.h.click({target:E.els.backdrop});
+  // buttons that wait for the server say so
+  H.boot(); await sleep(60); H.els['t-gacha'].h.click(); await sleep(40);
+  if(!H.els['g-draw'].hidden){ H.els['g-draw'].h.click(); assert(H.els['g-draw'].disabled===true && H.els['g-draw'].textContent==='ひいています…','the draw button says it is working'); await sleep(1500); assert(H.els['g-draw'].textContent==='ガチャを引く','and goes back afterwards'); }
+  // home shows four news rows and keeps the rest behind one line
+  E.store['futari-seen']=String(T-1000);
+  for(let i=0;i<6;i++) post('saveItem',{id:'newsrow-'+i,create:true,title:'しんちゃく'+i,kind:'food',by:'はな',createdAt:T+i});
+  E.boot(); await sleep(80);
+  const nr=E.els['hm-news'].childNodes, shownRows=nr.filter(n=>/nrow/.test(n.className)&&!n.hidden).length, more=nr.find(n=>n.className==='more');
+  assert(shownRows===4 && !!more && /^ほか \d+件を見る$/.test(more.textContent),'only four news rows show at first: '+shownRows+' / '+(more&&more.textContent));
+  more.h.click();
+  assert(E.els['hm-news'].childNodes.filter(n=>/nrow/.test(n.className)&&!n.hidden).length>=6 && !E.els['hm-news'].childNodes.find(n=>n.className==='more'),'the line opens the rest');
   console.log('pick hit rate for both-wanted (of 2 cards):',hit/200);
 })();

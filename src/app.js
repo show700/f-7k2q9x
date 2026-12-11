@@ -349,7 +349,7 @@ function cardNode(it, sample) {
 var both = !sample && !it.done && bothWant(it);
 var fresh = !sample && it.id && !shown[it.id];
 if (!sample && it.id) shown[it.id] = 1;
-var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (both ? " both" : "") + (fresh && shownReady ? " enter" : "") + (it.id && it.id === justDone ? " just-done" : "") });
+var card = el("article", { class: "card" + (it.done ? " done" : "") + (sample ? " sample" : "") + (both ? " both" : "") + (fresh && shownReady ? " enter" : "") + (it.id && it.id === justDone ? " just-done" : "") + (it.id && it.id === flashId && Date.now() < flashUntil ? " flash" : "") });
 if (sample) card.appendChild(el("div", { class: "sample-label", text: "サンプル（追加すると消えます）" }));
 var check = el("button", {
 type: "button", class: "check",
@@ -505,7 +505,7 @@ $("sheet-title").textContent = title;
 $("backdrop").hidden = false;
 
 }
-function closeSheet() { $("backdrop").hidden = true; titleSeq++; sheetRest(); }
+function closeSheet() { if (!$("backdrop").hidden) draftKeep(); $("backdrop").hidden = true; titleSeq++; sheetRest(); }
 // The sheet comes up from the bottom, so it also goes back down: drag it down from its top and let go.
 // A short or slow drag springs back; closing this way does what the close button does.
 var drag = null;
@@ -566,8 +566,25 @@ if (!it) return false;
 openDetail(it);
 return true;
 }
-function openForm(it) {
+// A new card that was closed half-written is kept on this phone and offered back the next time the form opens.
+function draftRead() { try { return JSON.parse(localStorage.getItem("futari-draft") || "null"); } catch (e) { return null; } }
+function draftClear() { try { localStorage.removeItem("futari-draft"); } catch (e) {} }
+function draftKeep() {
+if (form.id || form.saved || $("item-form").hidden) return;
+var d = { url: $("i-url").value.trim(), insta: $("i-insta").value.trim(), title: $("i-title").value.trim(), memo: $("i-memo").value.trim(), yomi: $("i-yomi").value.trim(), kind: form.kind, tags: form.tags.slice(), extraTags: form.extraTags.slice() };
+if (!(d.url || d.insta || d.title || d.memo || d.yomi || d.tags.length)) { draftClear(); return; }
+try { localStorage.setItem("futari-draft", JSON.stringify(d)); } catch (e) {}
+}
+function draftFill(d) {
+$("i-url").value = d.url || ""; $("i-insta").value = d.insta || ""; $("i-title").value = d.title || ""; $("i-memo").value = d.memo || ""; $("i-yomi").value = d.yomi || "";
+form.kind = d.kind || form.kind; form.tags = (d.tags || []).slice(0, 12); form.extraTags = (d.extraTags || []).slice(0, 12);
+$("i-maps").hidden = !!d.url;
+setMore(!!(d.insta || d.memo || d.yomi || form.tags.length));
+setSeg("i-kind", form.kind); renderFormTags();
+}
+function openForm(it, blank) {
 returnTo = null;
+form.saved = false;
 form.id = it ? it.id : null;
 form.kind = it ? it.kind : (filter.kind === "all" ? "food" : filter.kind);
 form.tags = it ? it.tags.slice() : [];
@@ -593,6 +610,11 @@ $("i-del").textContent = "このカードを消す";
 setSeg("i-kind", form.kind);
 renderFormTags();
 openSheet("item", it ? "カードをなおす" : "いきたいを追加");
+var d = !it && !blank ? draftRead() : null;
+if (d) {
+draftFill(d);
+toast("書きかけを戻しました", function () { draftClear(); if (!$("item-form").hidden && !form.id) openForm(null, true); });
+}
 if (!it) { try { $("i-url").focus(); } catch (e) {} }
 }
 function addNewTag() {
@@ -617,11 +639,14 @@ $("r-err").textContent = "";
 openSheet("review", "「" + it.title + "」の感想");
 }
 // ---- actions (shown at once, sent in the background, kept and retried if the connection drops) ----
+// The card just added glows for a moment, even if the list is redrawn when the server answers.
+var flashId = null, flashUntil = 0;
 function createLocal(data) {
 var id = newId();
 var full = Object.assign({ createdAt: Date.now() }, data);
 items.push(normalize(id, full));
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id, create: true }, full) });
+return id;
 }
 function toggleWant(it) {
 if (readOnly) return;
@@ -746,7 +771,14 @@ var pp = el("p", { text: it.title + what + (nw !== "add" && it.rating ? " " + "�
 pp.appendChild(el("small", { text: [who, when ? md(when) : ""].filter(Boolean).join("・") }));
 hn.appendChild(el("button", { type: "button", class: "nrow", on: { click: function () { openDetail(it); } } }, [el("span", { class: "av", text: (who || "？").slice(0, 1) }), pp]));
 });
+// News sits at the top of home, so only the first four show; the rest wait behind one line.
+var rows = Array.prototype.slice.call(hn.childNodes);
+if (rows.length > 4 && !newsOpen) {
+rows.slice(4).forEach(function (r) { r.hidden = true; });
+hn.appendChild(el("button", { type: "button", class: "more", text: "ほか " + (rows.length - 4) + "件を見る", on: { click: function () { newsOpen = true; renderHome(); } } }));
 }
+}
+var newsOpen = false;
 function renderMem() {
 var box = $("mem-body"); box.textContent = "";
 var done = items.filter(function (i) { return i.done; }).map(function (it) { return { it: it, at: it.doneAt || it.createdAt || 0 }; }).sort(function (a, b) { return b.at - a.at; });
@@ -1020,14 +1052,18 @@ var id = form.id;
 patchLocal(id, data);
 enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, data) });
 } else {
-createLocal(data);
-toast("✓ リストに入れました");
+var made = createLocal(data);
+form.saved = true; draftClear();
+toast("✓ リストに入れました"); buzz(12);
 bothOnly = false; $("q").value = ""; $("q-wrap").hidden = true;
 if (tab !== "list") setTab("list");
 if (filter.status === "done") filter.status = "todo";
 if (filter.kind !== "all" && filter.kind !== data.kind) filter.kind = "all";
+flashId = made; flashUntil = Date.now() + 1800;
 }
 saveCache(); render();
+// Show where the new card landed: bring it into view; it glows for a moment.
+if (made) setTimeout(function () { try { var c = document.querySelector(".card.flash"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 80);
 if (backToDetail()) toast("変更をのこしました"); else closeSheet();
 }
 function saveReview(ev) {
@@ -1038,7 +1074,7 @@ var before = items.find(function (x) { return x.id === id; });
 if (before && (before.rating !== p.rating || before.comment !== p.comment) && (p.rating || p.comment)) { p.reviewBy = myName(); p.reviewAt = Date.now(); }
 if (patchLocal(id, p)) enqueue({ fn: "saveItem", arg: Object.assign({ id: id }, p) });
 saveCache(); closeSheet(); render();
-if (p.reviewAt) toast("✓ 感想をのこしました");
+if (p.reviewAt) { toast("✓ 感想をのこしました"); buzz(12); }
 }
 function undoDone(id) {
 var p = { done: false, doneAt: 0, doneBy: "" };
@@ -1281,7 +1317,7 @@ history.replaceState(null, "", location.pathname);
 function consumeShared() {
 if (!sharedIn || locked || readOnly) return;
 var s = sharedIn; sharedIn = null;
-openForm(null);
+openForm(null, true);
 if (isInsta(s.url)) {
 // Found on Instagram: keep the link, let the name wait.
 $("i-insta").value = safeUrl(s.url);
@@ -1419,7 +1455,8 @@ setTimeout(function () { if (btn.dataset.sure) { btn.dataset.sure = ""; btn.clas
 return;
 }
 gBusy = true;
-api("grantTicket", { name: gMe(), id: t.id }).then(function (s) { G = s; toast("✓ 叶えたことにしました"); }, gErr).then(function () {
+btn.dataset.sure = ""; btn.disabled = true; btn.textContent = "…";
+api("grantTicket", { name: gMe(), id: t.id }).then(function (s) { G = s; toast("✓ 叶えたことにしました"); buzz([10, 40, 18]); }, gErr).then(function () {
 gBusy = false; gBar(); if (tab === "gacha" && G && gMe()) gRender("");
 });
 }
@@ -1494,7 +1531,9 @@ var ok = el("button", { type: "button", class: "ghost", text: "決定", on: { cl
 var w = inp.value.trim();
 if (!w || gBusy) return;
 gBusy = true;
-try { G = await api("useTicket", { name: gMe(), id: t.id, wish: w }); toast("券を使いました"); } catch (e) { gErr(e); }
+ok.disabled = true; ok.textContent = "…";
+try { G = await api("useTicket", { name: gMe(), id: t.id, wish: w }); toast("✓ 券を使いました"); buzz([10, 40, 18]); } catch (e) { gErr(e); }
+ok.disabled = false; ok.textContent = "決定";
 gBusy = false;
 gBar();
 if (G && gMe()) gRender("");
@@ -1552,7 +1591,7 @@ if (gBusy) return;
 gBusy = true;
 var cap = $("g-cap");
 cap.className = "capsule shake";
-$("g-draw").disabled = true;
+$("g-draw").disabled = true; $("g-draw").textContent = "ひいています…";
 $("g-result").textContent = "ガラガラ…";
 var t0 = Date.now(), res = null;
 try { res = await api("drawGacha", gMe()); } catch (e) { gErr(e); }
@@ -1561,7 +1600,7 @@ var bigWin = !!(res && res.result === "big" && !res.already);
 if (bigWin) { cap.className = "capsule shake hot"; $("g-result").textContent = "……！？"; buzz([40, 70, 40, 70, 40, 70, 120]); }
 setTimeout(function () {
 gBusy = false;
-$("g-draw").disabled = false;
+$("g-draw").disabled = false; $("g-draw").textContent = "ガチャを引く";
 if (!res) { cap.className = "capsule"; if (G && gMe() && !locked) gRender(""); return; }
 G = res.state;
 cap.className = "capsule open" + (res.result === "big" ? " big" : "");
@@ -1588,10 +1627,12 @@ if (gBusy) return;
 gBusy = true;
 var had = {}, need = gNeed(), got = null;
 G.players[gMe()].tickets.forEach(function (t) { had[t.id] = 1; });
+$("g-exchange").disabled = true; $("g-exchange").textContent = "交換しています…";
 try {
 G = await api("exchangeStamps", gMe());
 got = G.players[gMe()].tickets.filter(function (t) { return !had[t.id] && t.size !== "big"; })[0] || null;
 } catch (e) { gErr(e); }
+$("g-exchange").disabled = false;
 gBusy = false;
 gBar();
 if (G && gMe()) gRender(got ? "「ちいさなおねがい券」ゲット！" : "");
@@ -1683,6 +1724,7 @@ if (hiddenAt && Date.now() - hiddenAt > 60000 && !newOnly) { seenAt = hiddenAt; 
 if (gas) { sync(); gLoad(); }
 });
 window.addEventListener("pagehide", markSeen);
+window.addEventListener("pagehide", function () { if (!$("backdrop").hidden) draftKeep(); });
 window.addEventListener("online", function () { netShow(); sync(); });
 window.addEventListener("offline", netShow);
 })();

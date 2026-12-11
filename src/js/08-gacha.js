@@ -370,10 +370,19 @@ function gRender(msg) {
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12e";
+var WHATS_V = "2026-12-12f";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+  {
+    day: "2026-12-12",
+    title: "ほかのアプリからの追加が、かしこくなりました",
+    lines: [
+      "共有から追加：地図アプリなどの「共有」からこのアプリを選ぶと、種類とタグを名前から予想して入れます。合っていれば「リストに入れる」を押すだけです。",
+      "ふたりのタグを覚えます：「沖縄」など、いつも使っているタグが共有された文に入っていれば、自動で付きます。",
+      "二重に入れない：同じお店がもうリストにあるときは、追加の画面で知らせます。"
+    ]
+  },
   {
     day: "2026-12-12",
     title: "追加するときに行く日、過ぎた予定の片づけ",

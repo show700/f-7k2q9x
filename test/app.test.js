@@ -1,292 +1,18 @@
-// Runs the real page script against a small stand-in for the browser, talking to the real server code
-// (server/Code.gs) through stand-ins for the Google services. Two or more simulated phones share one sheet.
-// Run from the repository root:  python3 tools/build.py && node test/app.test.js
-const fs = require("fs");
-const path = require("path"),
-  root = path.join(__dirname, "..");
-// The page is tested exactly as shipped: the script is taken out of the built index.html.
-const src = fs.readFileSync(path.join(root, "index.html"), "utf8").match(/<script>([\s\S]*?)<\/script>/)[1],
-  gsrc = fs.readFileSync(path.join(root, "server", "Code.gs"), "utf8");
-function mkEl(id) {
-  const o = mk0(id);
-  let t = "";
-  Object.defineProperty(o, "textContent", {
-    get() {
-      return t;
-    },
-    set(v) {
-      t = v;
-      o.childNodes.length = 0;
-    }
-  });
-  return o;
-}
-function mk0(id) {
-  return {
-    id,
-    value: "",
-    hidden: false,
-    dataset: {},
-    style: {},
-    h: {},
-    childNodes: [],
-    className: "",
-    disabled: false,
-    attrs: {},
-    classList: { add() {}, toggle() {}, remove() {} },
-    appendChild(c) {
-      this.childNodes.push(c);
-      return c;
-    },
-    setAttribute(k, v) {
-      this.attrs[k] = v;
-    },
-    removeAttribute() {},
-    addEventListener(t, f) {
-      this.h[t] = f;
-    },
-    querySelectorAll() {
-      return [];
-    },
-    focus() {},
-    blur() {},
-    closest() {
-      return null;
-    },
-    content: { firstChild: {} },
-    offsetWidth: 320,
-    setPointerCapture() {}
-  };
-}
-const sheets = {},
-  props = {},
-  cacheStore = {};
-function mkSheet(nm) {
-  const rows = [];
-  let head = false;
-  const o = {
-    rows,
-    name: nm,
-    getName: () => o.name,
-    setName(n) {
-      if (sheets[n]) throw new Error("dup");
-      delete sheets[o.name];
-      o.name = n;
-      sheets[n] = o;
-    },
-    hideSheet() {},
-    copyTo() {
-      const c = mkSheet("copy" + Math.random());
-      c.appendRow(["h"]);
-      rows.forEach(r => c.appendRow(r));
-      sheets[c.name] = c;
-      return c;
-    },
-    getLastRow: () => rows.length + (head ? 1 : 0),
-    appendRow(r) {
-      if (!head) {
-        head = true;
-        return;
-      }
-      rows.push(r.slice());
-    },
-    setFrozenRows() {},
-    getRange(r, c, n, w) {
-      return {
-        setValue(v) {
-          if (r >= 2) rows[r - 2][c - 1] = v;
-        },
-        getValues: () => rows.slice(r - 2, r - 2 + n).map(x => x.slice(c - 1, c - 1 + w)),
-        setValues(v) {
-          v.forEach((vr, i) =>
-            vr.forEach((x, j) => {
-              rows[r - 2 + i][c - 1 + j] = x;
-            })
-          );
-        }
-      };
-    },
-    deleteRow(r) {
-      rows.splice(r - 2, 1);
-    }
-  };
-  return o;
-}
-const ss = {
-  getSheetByName: n => sheets[n] || null,
-  insertSheet: n => (sheets[n] = mkSheet(n)),
-  getSheets: () => Object.values(sheets),
-  deleteSheet: s => {
-    delete sheets[s.getName()];
+// The long story: two phones (and later more) using the app from the first card onward, each step building
+// on the one before. It guards everything built up to December 2026. New tests do not go here:
+// they go in test/cases/, one file per feature, each starting from a clean world (see test/harness.js).
+// Run from the repository root:  python3 tools/build.py && node test/app.test.js   (or: npm test)
+/* global T:writable */
+const W = require("./harness").createWorld();
+const { P, sheets, props, server, RealDate, WHATS_V, src, client, post, rows, sleep, assert, cards, flat, txt, btn } =
+  W;
+// The story moves the clock by its plain name, as it always has.
+Object.defineProperty(globalThis, "T", {
+  get: () => W.clock.now,
+  set: v => {
+    W.clock.now = v;
   }
-};
-let T = new Date("2026-12-09T12:00:00+09:00").getTime();
-const RealDate = Date;
-class FDate extends RealDate {
-  constructor(...a) {
-    if (a.length) super(...a);
-    else super(T);
-  }
-  static now() {
-    return T;
-  }
-}
-let RND = 0.5;
-const env = {
-  Math: Object.assign(Object.create(Math), { random: () => RND }),
-  SpreadsheetApp: { getActiveSpreadsheet: () => ss },
-  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  Utilities: {
-    getUuid: () => "u" + Math.floor(Math.random() * 1e12),
-    formatDate: d => new RealDate(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10)
-  },
-  CacheService: {
-    getScriptCache: () => ({
-      get: k => cacheStore[k] || null,
-      put(k, v) {
-        cacheStore[k] = v;
-      }
-    })
-  },
-  PropertiesService: {
-    getScriptProperties: () => ({
-      getProperty: k => props[k] || null,
-      setProperty(k, v) {
-        props[k] = v;
-      }
-    })
-  },
-  ContentService: {
-    MimeType: { JSON: "json" },
-    createTextOutput: t => ({
-      t,
-      setMimeType() {
-        return this;
-      }
-    })
-  },
-  Date: FDate
-};
-const names = Object.keys(env);
-const server = new Function(...names, gsrc + ";return {doPost,listItems,saveItem};")(...names.map(k => env[k]));
-const P = "CHANGE-ME";
-const fetch = async (u, o) => {
-  await new Promise(r => setTimeout(r, 3));
-  const out = server.doPost({ postData: { contents: o.body } });
-  return { ok: true, status: 200, json: async () => JSON.parse(out.t) };
-};
-const WHATS_V = (src.match(/var WHATS_V = "([^"]+)"/) || [])[1];
-function client(search) {
-  const els = {},
-    store = { "futari-whatsnew": WHATS_V },
-    win = {};
-  let vis = "visible";
-  const dh = {};
-  const document = {
-    getElementById: id =>
-      els[id] ||
-      (els[id] = Object.assign(
-        mkEl(id),
-        ["backdrop", "jp", "q-wrap", "lock", "tip", "news", "crop", "viewer"].includes(id) ? { hidden: true } : {}
-      )),
-    createElement: t => mkEl(t),
-    createTextNode: t => ({ text: t }),
-    addEventListener(t, f) {
-      dh[t] = f;
-    },
-    get visibilityState() {
-      return vis;
-    }
-  };
-  const location = { search: search || "", pathname: "/f/" };
-  let replaced = null;
-  let depth = 0,
-    left = false;
-  const history = {
-    pushState() {
-      depth++;
-    },
-    replaceState(a, b, c) {
-      if (c !== undefined) replaced = c;
-      location.search = "";
-    },
-    back() {
-      left = true;
-    }
-  };
-  const window = {
-    addEventListener(t, f) {
-      win[t] = f;
-    }
-  };
-  const localStorage = {
-    getItem: k => (k in store ? store[k] : null),
-    setItem(k, v) {
-      store[k] = String(v);
-    },
-    removeItem(k) {
-      delete store[k];
-    }
-  };
-  const c = {
-    els,
-    store,
-    boot() {
-      for (const k in els) delete els[k];
-      new Function(
-        "document",
-        "window",
-        "localStorage",
-        "navigator",
-        "setInterval",
-        "fetch",
-        "location",
-        "history",
-        "Date",
-        "URLSearchParams",
-        src
-      )(document, window, localStorage, {}, () => 0, fetch, location, history, FDate, URLSearchParams);
-    },
-    back() {
-      depth--;
-      win.popstate();
-    },
-    get depth() {
-      return depth;
-    },
-    get left() {
-      return left;
-    },
-    hide() {
-      vis = "hidden";
-      dh.visibilitychange();
-    },
-    show() {
-      vis = "visible";
-      dh.visibilitychange();
-    },
-    get replaced() {
-      return replaced;
-    }
-  };
-  return c;
-}
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const assert = (c, m) => {
-  if (!c) {
-    console.log("FAIL", m);
-    process.exitCode = 1;
-  } else console.log("ok  ", m);
-};
-const cards = c => c.els.list.childNodes.filter(n => /card/.test(n.className));
-const flat = n => [n].concat(...(n.childNodes || []).map(flat));
-const txt = n =>
-  flat(n)
-    .map(x => x.textContent || x.text || "")
-    .join("|");
-const btn = (card, cls) => flat(card).find(x => x.className && x.className.split(" ").includes(cls));
-const rows = () => server.listItems(null, P);
-const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.stringify({ fn, arg, pass: P }) } }).t);
+});
 (async () => {
   const A = client(),
     B = client();
@@ -874,7 +600,7 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
   await sleep(60);
   E.els["t-gacha"].h.click();
   await sleep(40);
-  RND = 0.95;
+  W.clock.random = 0.95;
   E.els["g-draw"].h.click();
   await sleep(60);
   assert(
@@ -888,7 +614,7 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
     E.els.jp.hidden === true && /おねがい券/.test(E.els["g-result"].textContent),
     "closing it returns to the gacha page with the result"
   );
-  RND = 0.5;
+  W.clock.random = 0.5;
   // instant gacha card from the phone's saved copy
   assert(/"drawnToday":"big"/.test(E.store["futari-gacha"] || ""), "gacha state is kept on the phone");
   E.boot();
@@ -916,9 +642,9 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
   const allText = n =>
     (typeof n.textContent === "string" ? n.textContent : "") + (n.childNodes || []).map(allText).join("");
   post("joinMember", "はな");
-  RND = 0.95;
+  W.clock.random = 0.95;
   post("drawGacha", "はな");
-  RND = 0.5;
+  W.clock.random = 0.5;
   const tk = post("gachaState", null).result.players["はな"].tickets[0];
   E.store["futari-gacha"] = "";
   E.boot();
@@ -1069,13 +795,13 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
       E.els["g-cap"].className
   );
   T += 864e5;
-  RND = 0.7;
+  W.clock.random = 0.7;
   E.boot();
   await sleep(60);
   E.els["t-gacha"].h.click();
   await sleep(40);
   assert(E.els["g-cap"].className === "capsule", "next day it is a capsule again");
-  RND = 0.5;
+  W.clock.random = 0.5;
   // seven stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
   const day = n => new RealDate(T - n * 864e5);
   sheets.gacha.rows.push(
@@ -1145,7 +871,7 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
   await sleep(60);
   // both drawing on the same day gives each a bonus stamp
   T += 864e5;
-  RND = 0.5;
+  W.clock.random = 0.5;
   const stOf = n => post("gachaState", null).result.players[n].stamps,
     t0 = stOf("たろう"),
     h0 = stOf("はな");
@@ -1244,9 +970,9 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
   // the other person's jackpot and lemon sour show up on home
   T += 864e5;
   E.store["futari-seen"] = String(T - 1000);
-  RND = 0.95;
+  W.clock.random = 0.95;
   post("drawGacha", "はな");
-  RND = 0.5;
+  W.clock.random = 0.5;
   E.boot();
   await sleep(60);
   assert(
@@ -1628,222 +1354,6 @@ const post = (fn, arg) => JSON.parse(server.doPost({ postData: { contents: JSON.
   assert(
     post("gachaState", null).result.days.length === 2 && /たんじょうび/.test(allText(E.els["ann-list"])),
     "a new one can be registered from the sheet"
-  );
-  const rowOf = t => findNode(E.els["ann-list"], n => /nrow/.test(n.className || "") && new RegExp(t).test(allText(n)));
-  // tapping one loads it into the form: it can be changed, handed to the phone calendar, or removed
-  rowOf("たんじょうび").h.click();
-  assert(
-    E.els["ann-title"].value === "たんじょうび" &&
-      E.els["ann-save"].textContent === "変更する" &&
-      E.els["ann-sub"].hidden === false &&
-      E.els["ann-cal"].hidden === false,
-    "tapping an anniversary loads it for changing"
-  );
-  assert(
-    /dates=\d{8}%2F\d{8}|dates=\d{8}\/\d{8}/.test(E.els["ann-cal"].href) && !/recur=/.test(E.els["ann-cal"].href),
-    "a one-off day goes to the phone calendar without repeating: " + E.els["ann-cal"].href
-  );
-  E.els["ann-title"].value = "たんじょうび会";
-  E.els["ann-yearly"].checked = true;
-  E.els["ann-form"].h.submit({ preventDefault() {} });
-  await sleep(80);
-  const dz = post("gachaState", null).result.days;
-  assert(
-    dz.length === 2 &&
-      dz.some(d => d.title === "たんじょうび会" && d.yearly === true) &&
-      !dz.some(d => d.title === "たんじょうび") &&
-      E.els["ann-save"].textContent === "登録する",
-    "changing keeps one entry and updates it"
-  );
-  rowOf("つきあった日").h.click();
-  assert(
-    /recur=RRULE%3AFREQ%3DYEARLY/.test(E.els["ann-cal"].href) &&
-      new RegExp("dates=" + soon.replace(/-/g, "")).test(E.els["ann-cal"].href),
-    "a yearly day repeats in the phone calendar from its next date: " + E.els["ann-cal"].href
-  );
-  E.els["ann-new"].h.click();
-  assert(E.els["ann-title"].value === "" && E.els["ann-sub"].hidden === true, "and the form can go back to a new one");
-  rowOf("たんじょうび会").h.click();
-  E.els["ann-del"].h.click();
-  assert(post("gachaState", null).result.days.length === 2, "one tap on remove does nothing yet");
-  E.els["ann-del"].h.click();
-  await sleep(80);
-  assert(
-    post("gachaState", null).result.days.length === 1 && !/たんじょうび/.test(allText(E.els["ann-list"])),
-    "and removed with two taps"
-  );
-  // a plan can carry a time and a short note, and be moved from the calendar
-  E.els.backdrop.hidden = true;
-  const pd = dayStr(T + 3 * 864e5),
-    pd2 = dayStr(T + 4 * 864e5);
-  post("saveItem", { id: "plantime-01", create: true, title: "よるごはん", kind: "food", plan: pd, by: "たろう" });
-  post("saveItem", {
-    id: "plantime-02",
-    create: true,
-    title: "ひるさんぽ",
-    kind: "do",
-    plan: pd,
-    planTime: "11:00",
-    by: "たろう"
-  });
-  assert(
-    post("saveItem", { id: "plantime-01", planTime: "25:00", planNote: "x".repeat(60) }).ok === true,
-    "the server takes the new fields"
-  );
-  const srv = () => post("listItems", null).result.find(x => x.id === "plantime-01");
-  assert(
-    srv().planTime === "" && srv().planNote.length === 40,
-    "the server drops a wrong time and cuts a long note: " + JSON.stringify([srv().planTime, srv().planNote.length])
-  );
-  post("saveItem", { id: "plantime-01", planNote: "" });
-  E.boot();
-  await sleep(80);
-  await openCard("よるごはん");
-  assert(E.els["d-plan-more"].hidden === false, "a planned card shows the time and note fields");
-  E.els["d-plan-time"].value = "19:30";
-  E.els["d-plan-note"].value = "えきで待ち合わせ";
-  E.els["d-plan-time"].h.change();
-  await sleep(80);
-  assert(
-    srv().planTime === "19:30" && srv().planNote === "えきで待ち合わせ",
-    "time and note are saved: " + JSON.stringify(srv())
-  );
-  assert(
-    /dates=\d{8}T193000(%2F|\/)\d{8}T213000/.test(E.els["d-cal"].href) &&
-      /ctz=Asia/.test(E.els["d-cal"].href) &&
-      /details=.*%E3%81%88%E3%81%8D/.test(E.els["d-cal"].href),
-    "the phone calendar gets the time and the note: " + E.els["d-cal"].href
-  );
-  E.els.backdrop.hidden = true;
-  E.els["t-home"].h.click();
-  const hp = allText(E.els["hm-next"]) + allText(E.els["hm-plans"]);
-  assert(
-    /19:30/.test(hp) && hp.indexOf("ひるさんぽ") < hp.indexOf("よるごはん"),
-    "home shows the time and puts the earlier plan of a day first: " + hp
-  );
-  E.els["t-mem"].h.click();
-  mdays(pd).h.click();
-  assert(
-    /19:30/.test(allText(E.els["cal-day"])) && /えきで待ち合わせ/.test(allText(E.els["cal-day"])),
-    "the calendar day shows time and note"
-  );
-  const mvB = findNode(
-    findNode(E.els["cal-day"], n => /nrow/.test(n.className || "") && /よるごはん/.test(allText(n))),
-    n => /^ok/.test(n.className || "")
-  );
-  mvB.h.click();
-  assert(
-    E.els["move-view"].hidden === false && E.els["move-date"].value === pd,
-    "a planned card can be moved from the calendar"
-  );
-  E.els["move-date"].value = pd2;
-  E.els["move-save"].h.click();
-  await sleep(80);
-  assert(
-    srv().plan === pd2 && srv().planTime === "19:30" && /よるごはん/.test(allText(E.els["cal-day"])),
-    "moving keeps the time and shows the new day: " + allText(E.els["cal-day"])
-  );
-  findNode(
-    findNode(E.els["cal-day"], n => /nrow/.test(n.className || "") && /よるごはん/.test(allText(n))),
-    n => /^ok/.test(n.className || "")
-  ).h.click();
-  E.els["move-clear"].h.click();
-  await sleep(80);
-  assert(
-    srv().plan === "" && srv().planTime === "" && srv().planNote === "",
-    "taking the day away clears the time and note too"
-  );
-  // the day and time can be given while adding; an existing card changes them on its own screen
-  E.els.backdrop.hidden = true;
-  E.els["t-home"].h.click();
-  const byTitle = t => post("listItems", null).result.find(x => x.title === t);
-  E.els["add-btn"].h.click();
-  assert(
-    E.els["f-plan"].hidden === false && E.els["i-plan"].value === "" && E.els["i-plan"].min === dayStr(T),
-    "the add form offers a day, not before today"
-  );
-  E.els["i-title"].value = "あたらしい店";
-  E.els["i-plan"].value = dayStr(T + 6 * 864e5);
-  E.els["i-plan-time"].value = "18:00";
-  E.els.backdrop.h.click({ target: E.els.backdrop });
-  E.els["i-plan"].value = "";
-  E.els["i-plan-time"].value = "";
-  E.els["add-btn"].h.click();
-  assert(
-    E.els["i-plan"].value === dayStr(T + 6 * 864e5) &&
-      E.els["i-plan-time"].value === "18:00" &&
-      E.els["i-more"].hidden === false,
-    "a half-written day comes back with the draft"
-  );
-  E.els["item-form"].h.submit({ preventDefault() {} });
-  await sleep(80);
-  assert(
-    byTitle("あたらしい店") &&
-      byTitle("あたらしい店").plan === dayStr(T + 6 * 864e5) &&
-      byTitle("あたらしい店").planTime === "18:00",
-    "a new card is saved with its day and time: " + JSON.stringify(byTitle("あたらしい店"))
-  );
-  E.els["add-btn"].h.click();
-  E.els["i-title"].value = "じかんだけ";
-  E.els["i-plan-time"].value = "09:00";
-  E.els["item-form"].h.submit({ preventDefault() {} });
-  await sleep(80);
-  assert(
-    byTitle("じかんだけ") && !byTitle("じかんだけ").plan && !byTitle("じかんだけ").planTime,
-    "a time without a day is not kept"
-  );
-  await openCard("あたらしい店");
-  E.els["d-edit"].h.click();
-  assert(E.els["f-plan"].hidden === true, "the edit form leaves the day to the card screen");
-  E.els.backdrop.hidden = true;
-  // a plan whose day has passed is settled from home with one tap
-  const lateRow = async (title, days) => {
-    post("saveItem", {
-      id: ("late-" + title + "-000000").slice(0, 16).replace(/[^A-Za-z0-9_-]/g, "x") + days,
-      create: true,
-      title,
-      kind: "place",
-      plan: dayStr(T - days * 864e5),
-      planTime: "10:00",
-      by: "たろう"
-    });
-    E.boot();
-    await sleep(80);
-    return findNode(E.els["hm-plans"], n => /late/.test(n.className || "") && allText(n).indexOf(title) >= 0);
-  };
-  const act = (row, t) => findNode(row, n => /^ok/.test(n.className || "") && n.textContent === t);
-  let lr = await lateRow("すぎたA", 1);
-  assert(
-    lr && act(lr, "行った！") && act(lr, "日を変える") && act(lr, "日にちを消す"),
-    "a passed plan shows three ways to settle it"
-  );
-  act(lr, "日にちを消す").h.click();
-  await sleep(80);
-  assert(
-    byTitle("すぎたA").plan === "" && byTitle("すぎたA").planTime === "" && !/すぎたA/.test(allText(E.els["hm-plans"])),
-    "the day can be taken off"
-  );
-  lr = await lateRow("すぎたB", 1);
-  act(lr, "日を変える").h.click();
-  assert(
-    E.els["move-view"].hidden === false && E.els["move-date"].value === dayStr(T),
-    "moving starts from today, not from the passed day"
-  );
-  E.els["move-date"].value = dayStr(T + 2 * 864e5);
-  E.els["move-save"].h.click();
-  await sleep(80);
-  assert(
-    byTitle("すぎたB").plan === dayStr(T + 2 * 864e5) && byTitle("すぎたB").planTime === "10:00",
-    "the plan moves and keeps its time"
-  );
-  lr = await lateRow("すぎたC", 1);
-  act(lr, "行った！").h.click();
-  await sleep(80);
-  assert(
-    byTitle("すぎたC").done === true &&
-      byTitle("すぎたC").doneOn === dayStr(T - 864e5) &&
-      E.els["review-form"].hidden === false,
-    "or it is marked as gone on its planned day, and asks how it was: " + JSON.stringify(byTitle("すぎたC"))
   );
   E.els.backdrop.hidden = true;
   T += 5 * 864e5;

@@ -8,7 +8,9 @@
     "lint": "node tools/lint.js",
     "test": "node test/run.js",
     "test:browser": "python3 test/browser.test.py",
-    "check": "python3 tools/build.py --verify && prettier --check . && node tools/lint.js && node test/run.js && python3 test/browser.test.py"
+    "screens": "mkdir -p out && git show HEAD:index.html > out/head.html && python3 tools/screens.py out/before --page out/head.html && python3 tools/screens.py out/after && python3 tools/screens.py --compare out/before out/after",
+    "server": "python3 tools/server.py",
+    "check": "python3 tools/build.py --verify && prettier --check . && node tools/lint.js && python3 tools/server.py status && node test/run.js && python3 test/browser.test.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

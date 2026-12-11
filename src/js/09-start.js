@@ -17,6 +17,7 @@ async function refresh() {
     saveCache();
     notice("");
     render();
+    sharedRecheck();
   } catch (e) {
     if (authFail(e)) return;
     if (loaded) {

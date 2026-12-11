@@ -23,6 +23,8 @@ jobs:
         run: npx prettier --check .
       - name: 静的チェック（定義のない名前・使っていない変数）
         run: npm run lint
+      - name: サーバーの控えは、公開済みのものと同じか（サーバーが先）
+        run: python3 tools/server.py status
       - name: 画面の動き
         run: npm test
       - name: 本物のブラウザでの配置と操作

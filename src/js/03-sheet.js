@@ -1,18 +1,26 @@
 // ---- sheet ----
+// Everything the sheet can show, by short name. One is shown at a time: openSheet("move", "…").
+// A new view needs its element in src/index.template.html (hidden) and its line here; test/cases/structure.test.js
+// fails if the two disagree.
+var SHEET_VIEWS = {
+  item: "item-form",
+  review: "review-form",
+  pick: "pick-view",
+  who: "who-view",
+  detail: "detail-view",
+  trash: "trash-view",
+  opt: "opt-view",
+  info: "info-view",
+  day: "day-view",
+  feed: "feed-view",
+  move: "move-view",
+  tag: "tag-view",
+  ann: "ann-view"
+};
 function openSheet(which, title) {
-  $("item-form").hidden = which !== "item";
-  $("review-form").hidden = which !== "review";
-  $("pick-view").hidden = which !== "pick";
-  $("who-view").hidden = which !== "who";
-  $("detail-view").hidden = which !== "detail";
-  $("trash-view").hidden = which !== "trash";
-  $("opt-view").hidden = which !== "opt";
-  $("info-view").hidden = which !== "info";
-  $("day-view").hidden = which !== "day";
-  $("feed-view").hidden = which !== "feed";
-  $("move-view").hidden = which !== "move";
-  $("tag-view").hidden = which !== "tag";
-  $("ann-view").hidden = which !== "ann";
+  Object.keys(SHEET_VIEWS).forEach(function (k) {
+    $(SHEET_VIEWS[k]).hidden = k !== which;
+  });
   $("sheet-title").textContent = title;
   $("backdrop").hidden = false;
 }
@@ -184,6 +192,7 @@ function draftFill(d) {
   renderFormTags();
 }
 function openForm(it, blank) {
+  sharedMore = "";
   returnTo = null;
   form.saved = false;
   form.id = it ? it.id : null;

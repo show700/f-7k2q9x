@@ -136,33 +136,144 @@ function myName() {
     return "";
   }
 }
+// What a name says about a card: the first rule that fits gives the kind and one tag.
+// Narrow words come before broad ones (a "ホテルのカフェ" is a café, a "水族館" is a place before it is anything else).
 var GUESS = [
-  [/カフェ|cafe|coffee|コーヒー|珈琲|喫茶/i, "food", "カフェ"],
-  [/ラーメン|らーめん|拉麺|つけ麺|中華そば/, "food", "ラーメン"],
-  [/焼肉|焼き肉|ホルモン/, "food", "焼肉"],
-  [/寿司|鮨|すし/, "food", "寿司"],
-  [/居酒屋|酒場/, "food", "居酒屋"],
-  [/スイーツ|ケーキ|パフェ|甘味|ドーナツ|パティスリー/, "food", "スイーツ"],
-  [/温泉|の湯/, "place", "温泉"],
-  [/公園|庭園/, "place", "公園"],
-  [/ホテル|旅館|リゾート/, "place", "旅行"],
+  [/カフェ|cafe|coffee|コーヒー|珈琲|喫茶|ティールーム|茶房/i, "food", "カフェ"],
+  [/ラーメン|らーめん|拉麺|つけ麺|中華そば|担々麺/, "food", "ラーメン"],
+  [/焼肉|焼き肉|ホルモン|ステーキ/, "food", "焼肉"],
+  [/寿司|鮨|すし|海鮮/, "food", "寿司"],
+  [/居酒屋|酒場|ビアホール|焼鳥|焼き鳥|やきとり|串カツ|串焼/, "food", "居酒屋"],
+  [
+    /スイーツ|ケーキ|パフェ|甘味|ドーナツ|パティスリー|アイスクリーム|ソフトクリーム|ジェラート|クレープ|かき氷|プリン|チョコ/,
+    "food",
+    "スイーツ"
+  ],
+  [
+    /水族館|動物園|植物園|美術館|博物館|科学館|プラネタリウム|遊園地|テーマパーク|ランド|タワー|展望|神社|寺院|大社|城跡|城址|[^お]城$|牧場|ビーチ|海岸|灯台|岬|滝$|湖$|渓谷|高原|モール|アウトレット|商店街|市場$/,
+    "place",
+    ""
+  ],
+  [/温泉|の湯|銭湯|サウナ/, "place", "温泉"],
+  [/公園|庭園|緑地/, "place", "公園"],
+  [/ホテル|旅館|リゾート|グランピング|コテージ|民宿/, "place", "旅行"],
   [/映画|シネマ/, "do", "映画"],
-  [/ライブ|フェス|コンサート/, "do", "ライブ"],
-  [/キャンプ|登山|釣り|バーベキュー|BBQ/i, "do", "アウトドア"],
-  [/スキー|スノボ|ゴルフ|ボウリング|テニス/, "do", "スポーツ"]
+  [/(^|[^ド])ライブ|フェス|コンサート|劇場|ミュージカル|寄席/, "do", "ライブ"],
+  [/キャンプ|登山|釣り|バーベキュー|BBQ|ハイキング|サイクリング|カヌー|SUP/i, "do", "アウトドア"],
+  [/スキー|スノボ|ゴルフ|ボウリング|テニス|ボルダリング|卓球|バッティング|スケート|プール/, "do", "スポーツ"],
+  [/体験|教室|ワークショップ|陶芸|手作り|脱出ゲーム|カラオケ|花火|イルミネーション|まつり|祭り|狩り$/, "do", "体験"],
+  [
+    /レストラン|食堂|ビストロ|ダイニング|キッチン|イタリアン|フレンチ|トラットリア|中華|餃子|そば|蕎麦|うどん|カレー|定食|とんかつ|天ぷら|うなぎ|鰻|お好み焼|たこ焼|ピザ|ピッツァ|バーガー|ベーカリー|パン屋|ブーランジェリー|料理|亭$|軒$/,
+    "food",
+    ""
+  ]
 ];
-function applyGuess(name) {
+// Every tag the two of us already use, with the kind it is used for most: our own words teach the guess.
+function knownTags() {
+  var seen = {};
+  Object.keys(PRESETS).forEach(function (k) {
+    PRESETS[k].forEach(function (t) {
+      seen[t] = seen[t] || { food: 0, place: 0, do: 0 };
+    });
+  });
+  items.forEach(function (it) {
+    if (it.deleted) return;
+    it.tags.forEach(function (t) {
+      (seen[t] = seen[t] || { food: 0, place: 0, do: 0 })[it.kind]++;
+    });
+  });
+  return seen;
+}
+// Guesses kind and tags for a new card from its name (and, for something shared, the rest of the shared text).
+// Never touches a card being edited, nor tags the person picked by hand.
+function applyGuess(name, more) {
   if (form.id || (form.tags.length && !form.auto)) return;
+  var text = name + "\n" + (more || ""),
+    kind = null,
+    tags = [];
   for (var i = 0; i < GUESS.length; i++) {
     if (GUESS[i][0].test(name)) {
-      form.kind = GUESS[i][1];
-      form.tags = [GUESS[i][2]];
-      form.auto = true;
-      setSeg("i-kind", form.kind);
-      renderFormTags();
-      return;
+      kind = GUESS[i][1];
+      if (GUESS[i][2]) tags.push(GUESS[i][2]);
+      break;
     }
   }
+  // A tag we already use that appears in the text (an area such as 沖縄, a habit such as 記念日) comes along.
+  var known = knownTags(),
+    ruled = {};
+  GUESS.forEach(function (g) {
+    if (g[2]) ruled[g[2]] = true;
+  });
+  Object.keys(known)
+    .sort(function (a, b) {
+      return b.length - a.length;
+    })
+    .forEach(function (t) {
+      // Tags with a rule of their own above are left to that rule (it knows ドライブ is not ライブ).
+      if (ruled[t] || t.length < 2 || tags.length >= 3 || tags.indexOf(t) >= 0 || text.indexOf(t) < 0) return;
+      tags.push(t);
+      if (!kind) {
+        var c = known[t],
+          top =
+            c.place > c.food && c.place >= c.do
+              ? "place"
+              : c.do > c.food && c.do > c.place
+                ? "do"
+                : c.food
+                  ? "food"
+                  : null;
+        kind =
+          top ||
+          (PRESETS.place.indexOf(t) >= 0
+            ? "place"
+            : PRESETS.do.indexOf(t) >= 0
+              ? "do"
+              : PRESETS.food.indexOf(t) >= 0
+                ? "food"
+                : null);
+      }
+    });
+  if (!kind && !tags.length) return;
+  if (kind) form.kind = kind;
+  form.tags = tags;
+  form.auto = true;
+  setSeg("i-kind", form.kind);
+  renderFormTags();
+}
+// A card that is already in the list under the same link or the same name (spaces and letter case aside).
+function sameCard(url, title) {
+  var key = function (v) {
+    return String(v || "")
+      .toLowerCase()
+      .replace(/[\s\u3000]+/g, "");
+  };
+  var u = key(url),
+    t = key(title);
+  return (
+    items.filter(function (it) {
+      return !it.deleted && ((u && key(it.url) === u) || (u && key(it.insta) === u) || (t && key(it.title) === t));
+    })[0] || null
+  );
+}
+// The list can arrive after something shared has already opened the form (a phone with nothing saved yet):
+// look again, now that our own cards and tags are known.
+function sharedRecheck() {
+  if (!sharedMore || form.id || $("backdrop").hidden || $("item-form").hidden) return;
+  if (form.auto || !form.tags.length) applyGuess($("i-title").value.trim(), sharedMore);
+  addHint(!!$("i-title").value.trim());
+}
+// Tells the person adding a card where it stands: already in the list, or ready to go in as it is.
+function addHint(ready) {
+  var d = form.id ? null : sameCard($("i-url").value || $("i-insta").value, $("i-title").value);
+  if (d)
+    $("i-hint").textContent =
+      "「" +
+      d.title +
+      "」は、もうリストにあります（" +
+      (d.done ? "行った" : "これから") +
+      "）。もう1枚入れることもできます。";
+  else if (ready) $("i-hint").textContent = "共有から追加します。このまま「リストに入れる」でOK。";
+  return !!d;
 }
 async function lookupTitle() {
   if ($("i-title").value.trim()) return;
@@ -176,7 +287,8 @@ async function lookupTitle() {
   if (n) {
     $("i-title").value = n;
     $("i-hint").textContent = "";
-    applyGuess(n);
+    applyGuess(n, sharedMore);
+    addHint(!!sharedMore);
     return;
   }
   if (!gas) return;
@@ -191,9 +303,10 @@ async function lookupTitle() {
   n = String(n || "").slice(0, 80);
   if (n && !$("i-title").value.trim()) {
     $("i-title").value = n;
-    applyGuess(n);
+    applyGuess(n, sharedMore);
   }
   $("i-hint").textContent = n ? "" : "なまえを取れませんでした。手で入れてください。";
+  if (n) addHint(!!sharedMore);
 }
 $("i-url").addEventListener("change", lookupTitle);
 // Opens the map to look for a place. If a name is already typed, the map starts with that search.
@@ -395,6 +508,8 @@ $("news").addEventListener("click", function () {
 });
 // ---- something shared into the app from another app (e.g. a place from a maps app) ----
 var sharedIn = null;
+// The rest of what was shared for the form that is open now ("" when the form was opened by hand).
+var sharedMore = "";
 try {
   var qs = new URLSearchParams(location.search);
   var sT = (qs.get("title") || "").trim(),
@@ -410,7 +525,12 @@ try {
           return s.trim();
         })
         .filter(Boolean)[0] || "";
-    sharedIn = { url: um ? um[0] : "", title: /^https?:\/\//.test(nm) ? "" : nm.slice(0, 80) };
+    // Everything that came along besides the link: other apps put the area or the kind of place in there.
+    sharedIn = {
+      url: um ? um[0] : "",
+      title: /^https?:\/\//.test(nm) ? "" : nm.slice(0, 80),
+      more: all.replace(/https?:\/\/[^\s]+/g, " ").slice(0, 400)
+    };
     history.replaceState(null, "", location.pathname);
   }
 } catch (e) {}
@@ -419,19 +539,22 @@ function consumeShared() {
   var s = sharedIn;
   sharedIn = null;
   openForm(null, true);
+  sharedMore = s.more || " ";
   if (isInsta(s.url)) {
-    // Found on Instagram: keep the link, let the name wait.
+    // Found on Instagram: keep the link, let the name wait. A caption that came along still teaches kind and tags.
     $("i-insta").value = safeUrl(s.url);
     setMore(true);
-    $("i-hint").textContent = "インスタから追加します。なまえは、あとからでも入れられます。";
+    applyGuess(s.title || "", s.more);
+    if (!addHint(false)) $("i-hint").textContent = "インスタから追加します。なまえは、あとからでも入れられます。";
     return;
   }
   $("i-url").value = safeUrl(s.url);
+  $("i-hint").textContent = $("i-url").value || s.title ? "" : "共有された内容を読み取れませんでした。";
   if (s.title) {
     $("i-title").value = s.title;
-    applyGuess(s.title);
+    applyGuess(s.title, s.more);
+    addHint(true);
   } else if ($("i-url").value) lookupTitle();
-  $("i-hint").textContent = $("i-url").value || s.title ? "" : "共有された内容を読み取れませんでした。";
   try {
     $("i-url").blur();
   } catch (e) {}

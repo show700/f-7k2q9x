@@ -4,8 +4,7 @@
 // Run from the repository root:  python3 tools/build.py && node test/app.test.js   (or: npm test)
 /* global T:writable */
 const W = require("./harness").createWorld();
-const { P, sheets, props, server, RealDate, WHATS_V, src, client, post, rows, sleep, assert, cards, flat, txt, btn } =
-  W;
+const { P, sheets, props, server, RealDate, WHATS_V, client, post, rows, sleep, assert, cards, flat, txt, btn } = W;
 // The story moves the clock by its plain name, as it always has.
 Object.defineProperty(globalThis, "T", {
   get: () => W.clock.now,
@@ -13,8 +12,6 @@ Object.defineProperty(globalThis, "T", {
     W.clock.now = v;
   }
 });
-// The fortunes and their odds, as the page has them.
-const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
 (async () => {
   const A = client(),
     B = client();
@@ -743,7 +740,7 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   E.els["g-draw"].h.click();
   await sleep(1500);
   const lk = (E.els["g-result"].textContent.match(
-    /^(大吉|中吉|小吉|レモンサワー|マクドナルド)！スタンプ1個 ゲット！$/
+    /^((?:(?:レモンサワー|マクドナルド)・)?(?:大吉|中吉|小吉))！スタンプ1個 ゲット！$/
   ) || [])[1];
   assert(!!lk, "one stamp announces a fortune: " + E.els["g-result"].textContent);
   E.boot();
@@ -762,22 +759,13 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   );
   const seen = {};
   for (let i = 0; i < 400; i++) {
-    const m = src.match(/function hmix[\s\S]*?\n}/)[0] + src.match(/function gLuck[\s\S]*?\n}/)[0];
-    seen[new Function("G", "gDay", "LUCK", m + ";return gLuck")({ today: "2026-" + i }, null, LUCK)("たろう")] = 1;
+    const f = W.fortune("たろう", "2026-" + i);
+    seen[f.luck] = 1;
+    seen["extra:" + f.extra] = 1;
   }
-  assert(Object.keys(seen).length === 5, "every fortune comes up over time");
+  assert(Object.keys(seen).length === 6, "every fortune and every kind of one-stamp day comes up over time");
   // the lemon sour day swaps the capsule for a glass
-  const luckOf = (n, day) =>
-    new Function(
-      "G",
-      "gDay",
-      "LUCK",
-      src.match(/function hmix[\s\S]*?\n}/)[0] + src.match(/function gLuck[\s\S]*?\n}/)[0] + ";return gLuck"
-    )(
-      { today: day },
-      null,
-      LUCK
-    )(n);
+  const luckOf = (n, day) => W.fortune(n, day).extra;
   const jst = t => new RealDate(t + 9 * 3600e3).toISOString().slice(0, 10);
   let dl = 1;
   while (luckOf("たろう", jst(T + dl * 864e5)) !== "レモンサワー") dl++;
@@ -789,7 +777,8 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   E.els["g-draw"].h.click();
   await sleep(1500);
   assert(
-    /^レモンサワー！/.test(E.els["g-result"].textContent) && E.els["g-cap"].className === "capsule lemon",
+    /^レモンサワー・(大吉|中吉|小吉)！/.test(E.els["g-result"].textContent) &&
+      E.els["g-cap"].className === "capsule lemon",
     "on a lemon sour day the capsule turns into a glass: " +
       E.els["g-result"].textContent +
       " / " +
@@ -803,30 +792,31 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   await sleep(40);
   assert(E.els["g-cap"].className === "capsule", "next day it is a capsule again");
   W.clock.random = 0.5;
-  // seven stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
+  // ten stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
   const day = n => new RealDate(T - n * 864e5);
   sheets.gacha.rows.push(
+    ["s0", day(10), "はな", "draw", "s3", "", ""],
     ["s1", day(9), "はな", "draw", "s3", "", ""],
     ["s2", day(8), "はな", "draw", "s3", "", ""],
     ["s3", day(7), "はな", "draw", "s1", "", ""]
   );
   assert(
-    post("gachaState", null).result.need === 7 && post("gachaState", null).result.players["はな"].stamps === 7,
-    "the server asks for seven stamps"
+    post("gachaState", null).result.need === 10 && post("gachaState", null).result.players["はな"].stamps === 10,
+    "the server asks for ten stamps"
   );
   H.boot();
   await sleep(60);
   assert(
-    /スタンプ 7 \/ 7/.test(H.els["hm-hero-s"].textContent),
-    "home counts stamps out of seven: " + H.els["hm-hero-s"].textContent
+    /スタンプ 10 \/ 10/.test(H.els["hm-hero-s"].textContent),
+    "home counts stamps out of ten: " + H.els["hm-hero-s"].textContent
   );
   H.els["t-gacha"].h.click();
   await sleep(40);
   assert(
     H.els["g-exchange"].hidden === false &&
-      /^7個で/.test(H.els["g-exchange"].textContent) &&
-      H.els["g-dots"].childNodes.length === 7,
-    "the exchange opens at seven, with seven dots"
+      /^10個で/.test(H.els["g-exchange"].textContent) &&
+      H.els["g-dots"].childNodes.length === 10,
+    "the exchange opens at ten, with ten dots"
   );
   H.els["g-exchange"].h.click();
   await sleep(60);
@@ -842,7 +832,7 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
     /スタンプ 0個/.test(H.els["g-stamp-label"].textContent) &&
       allText(H.els["g-tickets"]).indexOf("ちいさなおねがい券") >= 0 &&
       !/大吉|中吉|小吉/.test(allText(H.els["g-tickets"])),
-    "seven stamps are spent; the ticket in hand is named plainly, without the fortune"
+    "ten stamps are spent; the ticket in hand is named plainly, without the fortune"
   );
   H.els["jp-ok"].h.click();
   E.boot();
@@ -906,14 +896,14 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   assert(
     E.els["g-pair"].hidden === false &&
       /ふたりそろった！ボーナス \+1/.test(E.els["g-pair"].textContent) &&
-      /^(大吉|中吉|小吉|レモンサワー|マクドナルド)！スタンプ1個 ゲット！$/.test(E.els["g-result"].textContent),
+      /^((レモンサワー|マクドナルド)・)?(大吉|中吉|小吉)！スタンプ1個 ゲット！$/.test(E.els["g-result"].textContent),
     "and the gacha page says so"
   );
   H.boot();
   await sleep(60);
   assert(
     /ふたりそろった/.test(H.els["hm-hero-p"].textContent) &&
-      new RegExp("スタンプ " + (h0 + 2) + " / 7").test(H.els["hm-hero-s"].textContent),
+      new RegExp("スタンプ " + (h0 + 2) + " / 10").test(H.els["hm-hero-s"].textContent),
     "the first person sees the bonus arrive: " + H.els["hm-hero-s"].textContent
   );
   sheets.gacha.rows.push(
@@ -1087,7 +1077,7 @@ const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
   assert(
     E.els["info-view"].hidden === false &&
       E.els["sheet-title"].textContent === "ガチャのルール" &&
-      /スタンプ7個で「ちいさなおねがい券」1枚/.test(allText(E.els["info-body"])) &&
+      /スタンプ10個で「ちいさなおねがい券」1枚/.test(allText(E.els["info-body"])) &&
       /ふたりとも引くと/.test(allText(E.els["info-body"])),
     "the rules sheet states the current numbers"
   );

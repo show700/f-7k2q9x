@@ -118,7 +118,7 @@ window.fetch = function (u, o) {
         : b.fn === "gachaState"
           ? {
               members: ["たろう", "はな"],
-              need: 7,
+              need: 10,
               bonus: 1,
               pair: false,
               grant: true,

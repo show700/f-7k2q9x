@@ -28,7 +28,9 @@ function tLuck(t) {
   return LUCK[hmix("ticket|" + t.id) % 3];
 }
 function tName(t) {
-  return t.size === "big" ? "おねがい券" : "ちいさなおねがい券・" + tLuck(t);
+  // The fortune belongs to the moment the ticket is won (winShow); a ticket in hand is just the ticket,
+  // so that "小吉" does not read as a lesser kind of ticket.
+  return t.size === "big" ? "おねがい券" : "ちいさなおねがい券";
 }
 // Both drawing on the same day earns each a bonus stamp; the server counts it. This is only the line that says where things stand.
 function pairText() {

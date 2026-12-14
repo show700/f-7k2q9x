@@ -839,8 +839,9 @@ Object.defineProperty(globalThis, "T", {
   );
   assert(
     /スタンプ 0個/.test(H.els["g-stamp-label"].textContent) &&
-      allText(H.els["g-tickets"]).indexOf("ちいさなおねがい券・" + sf) >= 0,
-    "seven stamps are spent and the ticket keeps that fortune"
+      allText(H.els["g-tickets"]).indexOf("ちいさなおねがい券") >= 0 &&
+      !/大吉|中吉|小吉/.test(allText(H.els["g-tickets"])),
+    "seven stamps are spent; the ticket in hand is named plainly, without the fortune"
   );
   H.els["jp-ok"].h.click();
   E.boot();
@@ -848,8 +849,8 @@ Object.defineProperty(globalThis, "T", {
   E.els["t-gacha"].h.click();
   await sleep(40);
   assert(
-    allText(E.els["g-other"]).indexOf("ちいさなおねがい券・" + sf) >= 0,
-    "the other phone reads the same fortune on it"
+    allText(E.els["g-other"]).indexOf("ちいさなおねがい券") >= 0 && !/大吉|中吉|小吉/.test(allText(E.els["g-other"])),
+    "the other phone sees the ticket, without a fortune on it"
   );
   const st0 = post("gachaState", null).result.players["たろう"].stamps;
   sheets.gacha.rows.push(["s4", day(6), "たろう", "exchange", -10, "", ""]);

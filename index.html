@@ -3523,7 +3523,7 @@ body {
 </div>
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
-<p class="hint ver" id="app-ver">この画面の版：101582c</p>
+<p class="hint ver" id="app-ver">この画面の版：7f29e89</p>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="info-view" hidden>
@@ -7261,7 +7261,9 @@ function tLuck(t) {
   return LUCK[hmix("ticket|" + t.id) % 3];
 }
 function tName(t) {
-  return t.size === "big" ? "おねがい券" : "ちいさなおねがい券・" + tLuck(t);
+  // The fortune belongs to the moment the ticket is won (winShow); a ticket in hand is just the ticket,
+  // so that "小吉" does not read as a lesser kind of ticket.
+  return t.size === "big" ? "おねがい券" : "ちいさなおねがい券";
 }
 // Both drawing on the same day earns each a bonus stamp; the server counts it. This is only the line that says where things stand.
 function pairText() {

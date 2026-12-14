@@ -347,6 +347,22 @@ function createWorld(opts) {
   // The Japanese calendar day ("YYYY-MM-DD") of a time, or of now plus so many days.
   const dayStr = t => new RealDate(t + 9 * 3600e3).toISOString().slice(0, 10);
   const day = n => dayStr(clock.now + (n || 0) * 864e5);
+  // What the page will say for this person on a day ("YYYY-MM-DD"), worked out by the page's own code:
+  // { luck: "大吉" | "中吉" | "小吉", extra: "" or the name of the one-stamp day's extra }.
+  const piece = re => (src.match(re) || [""])[0];
+  const fortuneCode =
+    piece(/var LUCK = [\s\S]*?;\n/) +
+    piece(/var LUCK_UPTO = [\s\S]*?;\n/) +
+    piece(/var EXTRAS = [\s\S]*?;\n/) +
+    piece(/function hmix[\s\S]*?\n}/) +
+    piece(/function gLuck[\s\S]*?\n}/) +
+    piece(/function gExtra[\s\S]*?\n}/);
+  const fortune = (name, dayKey) =>
+    new Function("G", "gDay", "NAME", fortuneCode + ';var x=gExtra(NAME);return {luck:gLuck(NAME),extra:x?x.name:""}')(
+      { today: dayKey },
+      null,
+      name
+    );
   // A phone that is signed in (password and name stored) and has loaded the list.
   const phone = async (name, o) => {
     o = o || {};
@@ -382,7 +398,8 @@ function createWorld(opts) {
     allText,
     findNode,
     dayStr,
-    day
+    day,
+    fortune
   };
 }
 // One test file = one run(): a fresh world, a check() that prints ok/FAIL, and a clear message if it stops early.

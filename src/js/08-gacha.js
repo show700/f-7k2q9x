@@ -8,12 +8,18 @@ function gMe() {
 function gLabel(v) {
   return v === "s1" ? "スタンプ1個" : v === "s3" ? "スタンプ3個" : v === "big" ? "おねがい券" : "";
 }
-// A single stamp also tells a fortune. It is worked out from the name and the day, so both phones show the same one.
-// The fortune that comes with a one-stamp day. The list is the odds: each entry is one chance in eight.
-var LUCK = ["大吉", "中吉", "小吉", "大吉", "中吉", "小吉", "レモンサワー", "マクドナルド"];
-// Hidden extras: on such a day the capsule itself turns into the thing (the class draws it, in app.css).
-// They are found by drawing them and never announced: not in the rules sheet, not in UPDATES.
-var HIDDEN_LUCK = { レモンサワー: "lemon", マクドナルド: "burger" };
+// What a draw gives (one stamp, three stamps, a ticket) is the server's decision. Two more things are worked
+// out here from the name and the day, so both phones show the same, and neither changes what is given:
+// - the fortune: every draw except the big ticket tells one. LUCK_UPTO is the odds, as running totals out of 100.
+// - the extra: a one-stamp day would be plain, so on some of them the capsule turns into something else.
+//   `share` is how many of 100 one-stamp days get it; `cls` draws it (app.css).
+//   The extras are found by drawing them and never announced: not in the rules sheet, not in UPDATES.
+var LUCK = ["大吉", "中吉", "小吉"];
+var LUCK_UPTO = [33, 66, 100];
+var EXTRAS = [
+  { name: "レモンサワー", cls: "lemon", share: 25 },
+  { name: "マクドナルド", cls: "burger", share: 25 }
+];
 function hmix(s) {
   var h = 2166136261;
   for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -25,7 +31,24 @@ function hmix(s) {
   return h >>> 0;
 }
 function gLuck(name) {
-  return LUCK[hmix(name + "|" + ((G && G.today) || gDay())) % LUCK.length];
+  var n = hmix("luck|" + name + "|" + ((G && G.today) || gDay())) % 100;
+  return LUCK[n < LUCK_UPTO[0] ? 0 : n < LUCK_UPTO[1] ? 1 : 2];
+}
+// The extra of a one-stamp day for this person today, or null on a plain day.
+function gExtra(name) {
+  var n = hmix("extra|" + name + "|" + ((G && G.today) || gDay())) % 100,
+    upto = 0;
+  for (var i = 0; i < EXTRAS.length; i++) {
+    upto += EXTRAS[i].share;
+    if (n < upto) return EXTRAS[i];
+  }
+  return null;
+}
+// The words that go with a draw: "レモンサワー・大吉" on an extra day, "大吉" otherwise, nothing for the big ticket.
+function gWords(name, v) {
+  if (v !== "s1" && v !== "s3") return "";
+  var x = v === "s1" ? gExtra(name) : null;
+  return (x ? x.name + "・" : "") + gLuck(name);
 }
 // A small ticket carries a fortune of its own, fixed by the ticket, so it reads the same on both phones.
 function tLuck(t) {
@@ -55,7 +78,8 @@ function gNeed() {
   return (G && G.need) || 10;
 }
 function gToday(name, v) {
-  return v === "s1" ? gLuck(name) + "・スタンプ1個" : gLabel(v);
+  var w = gWords(name, v);
+  return (w ? w + "・" : "") + gLabel(v);
 }
 // A wish the other person made with a ticket stays on the home screen until it is marked as granted.
 // (A server that cannot record that yet shows it while new and for three days after.)
@@ -105,8 +129,8 @@ function gNews() {
       if (t.size === "big" && t.at > seenAt)
         out.push({ at: t.at, who: m, text: " が大当たり！「おねがい券」をゲット", sub: "ガチャ" });
     });
-    if (q.drawnToday === "s1" && q.drawnAt > seenAt && HIDDEN_LUCK[gLuck(m)])
-      out.push({ at: q.drawnAt, who: m, text: " の今日のおみくじは " + gLuck(m), sub: "ガチャ" });
+    if (q.drawnToday === "s1" && q.drawnAt > seenAt && gExtra(m))
+      out.push({ at: q.drawnAt, who: m, text: " の今日のおみくじは " + gExtra(m).name, sub: "ガチャ" });
   });
   return out.sort(function (a, b) {
     return b.at - a.at;
@@ -315,8 +339,8 @@ function gRender(msg) {
     p = G.players[me];
   // When today's fortune is a hidden extra, the capsule itself turns into it.
   var cap = $("g-cap"),
-    extra = p.drawnToday === "s1" ? HIDDEN_LUCK[gLuck(me)] : "";
-  if (extra) cap.className = "capsule " + extra;
+    extra = p.drawnToday === "s1" ? gExtra(me) : null;
+  if (extra) cap.className = "capsule " + extra.cls;
   else if (/lemon|burger/.test(cap.className)) cap.className = "capsule";
   $("g-result").textContent =
     msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
@@ -376,10 +400,18 @@ function gRender(msg) {
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-12f";
+var WHATS_V = "2026-12-14a";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+  {
+    day: "2026-12-14",
+    title: "ガチャのおみくじ",
+    lines: [
+      "おみくじ：スタンプ3個の日にも、大吉・中吉・小吉が出るようになりました。",
+      "おみくじは、もらえるものとは関係なく決まります（おねがい券の日は出ません）。"
+    ]
+  },
   {
     day: "2026-12-12",
     title: "ほかのアプリからの追加が、かしこくなりました",
@@ -463,7 +495,7 @@ function openRules() {
   var lines = [
     "ガチャは1日1回。日付が変わると、また引けます。",
     "出るもの：スタンプ1個（60%）、スタンプ3個（30%）、大当たり「おねがい券」（10%）。",
-    "スタンプ1個の日は、おみくじ付き。大吉・中吉・小吉などが出ます（もらえるのはどれもスタンプ1個）。",
+    "引くたびに、大吉・中吉・小吉のおみくじが出ます（おねがい券の日をのぞく）。おみくじは、もらえるものとは関係ありません。",
     "スタンプ" + need + "個で「ちいさなおねがい券」1枚と交換できます。"
   ];
   if (bonus) lines.push("同じ日にふたりとも引くと、ふたりにスタンプが" + bonus + "個おまけで付きます。");
@@ -524,7 +556,7 @@ async function gDraw() {
           ? ""
           : res.result === "big"
             ? "大当たり！「おねがい券」をゲット！"
-            : (res.result === "s1" ? gLuck(gMe()) + "！" : "") + gLabel(res.result) + " ゲット！"
+            : (gWords(gMe(), res.result) ? gWords(gMe(), res.result) + "！" : "") + gLabel(res.result) + " ゲット！"
       );
       if (bigWin) jackpot();
       else if (!res.already) {

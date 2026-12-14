@@ -400,10 +400,18 @@ function gRender(msg) {
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-14a";
+var WHATS_V = "2026-12-14b";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+  {
+    day: "2026-12-14",
+    title: "スタンプは10個で交換になりました",
+    lines: [
+      "スタンプ：「ちいさなおねがい券」との交換は、スタンプ10個に戻しました（7個だと、すぐたまるため）。",
+      "いま持っているスタンプは、そのまま残ります。"
+    ]
+  },
   {
     day: "2026-12-14",
     title: "ガチャのおみくじ",

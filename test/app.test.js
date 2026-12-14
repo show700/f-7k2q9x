@@ -792,30 +792,31 @@ Object.defineProperty(globalThis, "T", {
   await sleep(40);
   assert(E.els["g-cap"].className === "capsule", "next day it is a capsule again");
   W.clock.random = 0.5;
-  // seven stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
+  // ten stamps buy a small ticket; the ticket has a fortune and is announced on a quieter win screen
   const day = n => new RealDate(T - n * 864e5);
   sheets.gacha.rows.push(
+    ["s0", day(10), "はな", "draw", "s3", "", ""],
     ["s1", day(9), "はな", "draw", "s3", "", ""],
     ["s2", day(8), "はな", "draw", "s3", "", ""],
     ["s3", day(7), "はな", "draw", "s1", "", ""]
   );
   assert(
-    post("gachaState", null).result.need === 7 && post("gachaState", null).result.players["はな"].stamps === 7,
-    "the server asks for seven stamps"
+    post("gachaState", null).result.need === 10 && post("gachaState", null).result.players["はな"].stamps === 10,
+    "the server asks for ten stamps"
   );
   H.boot();
   await sleep(60);
   assert(
-    /スタンプ 7 \/ 7/.test(H.els["hm-hero-s"].textContent),
-    "home counts stamps out of seven: " + H.els["hm-hero-s"].textContent
+    /スタンプ 10 \/ 10/.test(H.els["hm-hero-s"].textContent),
+    "home counts stamps out of ten: " + H.els["hm-hero-s"].textContent
   );
   H.els["t-gacha"].h.click();
   await sleep(40);
   assert(
     H.els["g-exchange"].hidden === false &&
-      /^7個で/.test(H.els["g-exchange"].textContent) &&
-      H.els["g-dots"].childNodes.length === 7,
-    "the exchange opens at seven, with seven dots"
+      /^10個で/.test(H.els["g-exchange"].textContent) &&
+      H.els["g-dots"].childNodes.length === 10,
+    "the exchange opens at ten, with ten dots"
   );
   H.els["g-exchange"].h.click();
   await sleep(60);
@@ -831,7 +832,7 @@ Object.defineProperty(globalThis, "T", {
     /スタンプ 0個/.test(H.els["g-stamp-label"].textContent) &&
       allText(H.els["g-tickets"]).indexOf("ちいさなおねがい券") >= 0 &&
       !/大吉|中吉|小吉/.test(allText(H.els["g-tickets"])),
-    "seven stamps are spent; the ticket in hand is named plainly, without the fortune"
+    "ten stamps are spent; the ticket in hand is named plainly, without the fortune"
   );
   H.els["jp-ok"].h.click();
   E.boot();
@@ -902,7 +903,7 @@ Object.defineProperty(globalThis, "T", {
   await sleep(60);
   assert(
     /ふたりそろった/.test(H.els["hm-hero-p"].textContent) &&
-      new RegExp("スタンプ " + (h0 + 2) + " / 7").test(H.els["hm-hero-s"].textContent),
+      new RegExp("スタンプ " + (h0 + 2) + " / 10").test(H.els["hm-hero-s"].textContent),
     "the first person sees the bonus arrive: " + H.els["hm-hero-s"].textContent
   );
   sheets.gacha.rows.push(
@@ -1076,7 +1077,7 @@ Object.defineProperty(globalThis, "T", {
   assert(
     E.els["info-view"].hidden === false &&
       E.els["sheet-title"].textContent === "ガチャのルール" &&
-      /スタンプ7個で「ちいさなおねがい券」1枚/.test(allText(E.els["info-body"])) &&
+      /スタンプ10個で「ちいさなおねがい券」1枚/.test(allText(E.els["info-body"])) &&
       /ふたりとも引くと/.test(allText(E.els["info-body"])),
     "the rules sheet states the current numbers"
   );

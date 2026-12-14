@@ -9,7 +9,11 @@ function gLabel(v) {
   return v === "s1" ? "スタンプ1個" : v === "s3" ? "スタンプ3個" : v === "big" ? "おねがい券" : "";
 }
 // A single stamp also tells a fortune. It is worked out from the name and the day, so both phones show the same one.
-var LUCK = ["大吉", "中吉", "小吉", "レモンサワー"];
+// The fortune that comes with a one-stamp day. The list is the odds: each entry is one chance in eight.
+var LUCK = ["大吉", "中吉", "小吉", "大吉", "中吉", "小吉", "レモンサワー", "マクドナルド"];
+// Hidden extras: on such a day the capsule itself turns into the thing (the class draws it, in app.css).
+// They are found by drawing them and never announced: not in the rules sheet, not in UPDATES.
+var HIDDEN_LUCK = { レモンサワー: "lemon", マクドナルド: "burger" };
 function hmix(s) {
   var h = 2166136261;
   for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -101,8 +105,8 @@ function gNews() {
       if (t.size === "big" && t.at > seenAt)
         out.push({ at: t.at, who: m, text: " が大当たり！「おねがい券」をゲット", sub: "ガチャ" });
     });
-    if (q.drawnToday === "s1" && q.drawnAt > seenAt && gLuck(m) === "レモンサワー")
-      out.push({ at: q.drawnAt, who: m, text: " の今日のおみくじは レモンサワー", sub: "ガチャ" });
+    if (q.drawnToday === "s1" && q.drawnAt > seenAt && HIDDEN_LUCK[gLuck(m)])
+      out.push({ at: q.drawnAt, who: m, text: " の今日のおみくじは " + gLuck(m), sub: "ガチャ" });
   });
   return out.sort(function (a, b) {
     return b.at - a.at;
@@ -309,11 +313,11 @@ function useStart(row, t) {
 function gRender(msg) {
   var me = gMe(),
     p = G.players[me];
-  // When today's fortune is the lemon sour, the capsule itself turns into one.
+  // When today's fortune is a hidden extra, the capsule itself turns into it.
   var cap = $("g-cap"),
-    lemon = p.drawnToday === "s1" && gLuck(me) === "レモンサワー";
-  if (lemon) cap.className = "capsule lemon";
-  else if (/lemon/.test(cap.className)) cap.className = "capsule";
+    extra = p.drawnToday === "s1" ? HIDDEN_LUCK[gLuck(me)] : "";
+  if (extra) cap.className = "capsule " + extra;
+  else if (/lemon|burger/.test(cap.className)) cap.className = "capsule";
   $("g-result").textContent =
     msg || (p.drawnToday ? "今日は「" + gToday(me, p.drawnToday) + "」でした。また明日！" : "1日1回ひけます");
   $("g-draw").hidden = !!p.drawnToday;
@@ -459,7 +463,6 @@ function openRules() {
   var lines = [
     "ガチャは1日1回。日付が変わると、また引けます。",
     "出るもの：スタンプ1個（60%）、スタンプ3個（30%）、大当たり「おねがい券」（10%）。",
-    // The lemon sour is a hidden extra: it is found by drawing it, never announced (not here, not in UPDATES).
     "スタンプ1個の日は、おみくじ付き。大吉・中吉・小吉などが出ます（もらえるのはどれもスタンプ1個）。",
     "スタンプ" + need + "個で「ちいさなおねがい券」1枚と交換できます。"
   ];

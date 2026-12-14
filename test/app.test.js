@@ -13,6 +13,8 @@ Object.defineProperty(globalThis, "T", {
     W.clock.now = v;
   }
 });
+// The fortunes and their odds, as the page has them.
+const LUCK = JSON.parse(src.match(/var LUCK = (\[[^\]]*\]);/)[1]);
 (async () => {
   const A = client(),
     B = client();
@@ -740,7 +742,9 @@ Object.defineProperty(globalThis, "T", {
   await sleep(40);
   E.els["g-draw"].h.click();
   await sleep(1500);
-  const lk = (E.els["g-result"].textContent.match(/^(大吉|中吉|小吉|レモンサワー)！スタンプ1個 ゲット！$/) || [])[1];
+  const lk = (E.els["g-result"].textContent.match(
+    /^(大吉|中吉|小吉|レモンサワー|マクドナルド)！スタンプ1個 ゲット！$/
+  ) || [])[1];
   assert(!!lk, "one stamp announces a fortune: " + E.els["g-result"].textContent);
   E.boot();
   assert(
@@ -759,16 +763,9 @@ Object.defineProperty(globalThis, "T", {
   const seen = {};
   for (let i = 0; i < 400; i++) {
     const m = src.match(/function hmix[\s\S]*?\n}/)[0] + src.match(/function gLuck[\s\S]*?\n}/)[0];
-    seen[
-      new Function("G", "gDay", "LUCK", m + ";return gLuck")({ today: "2026-" + i }, null, [
-        "大吉",
-        "中吉",
-        "小吉",
-        "レモンサワー"
-      ])("たろう")
-    ] = 1;
+    seen[new Function("G", "gDay", "LUCK", m + ";return gLuck")({ today: "2026-" + i }, null, LUCK)("たろう")] = 1;
   }
-  assert(Object.keys(seen).length === 4, "all four fortunes come up over time");
+  assert(Object.keys(seen).length === 5, "every fortune comes up over time");
   // the lemon sour day swaps the capsule for a glass
   const luckOf = (n, day) =>
     new Function(
@@ -776,7 +773,11 @@ Object.defineProperty(globalThis, "T", {
       "gDay",
       "LUCK",
       src.match(/function hmix[\s\S]*?\n}/)[0] + src.match(/function gLuck[\s\S]*?\n}/)[0] + ";return gLuck"
-    )({ today: day }, null, ["大吉", "中吉", "小吉", "レモンサワー"])(n);
+    )(
+      { today: day },
+      null,
+      LUCK
+    )(n);
   const jst = t => new RealDate(t + 9 * 3600e3).toISOString().slice(0, 10);
   let dl = 1;
   while (luckOf("たろう", jst(T + dl * 864e5)) !== "レモンサワー") dl++;
@@ -905,7 +906,7 @@ Object.defineProperty(globalThis, "T", {
   assert(
     E.els["g-pair"].hidden === false &&
       /ふたりそろった！ボーナス \+1/.test(E.els["g-pair"].textContent) &&
-      /^(大吉|中吉|小吉|レモンサワー)！スタンプ1個 ゲット！$/.test(E.els["g-result"].textContent),
+      /^(大吉|中吉|小吉|レモンサワー|マクドナルド)！スタンプ1個 ゲット！$/.test(E.els["g-result"].textContent),
     "and the gacha page says so"
   );
   H.boot();

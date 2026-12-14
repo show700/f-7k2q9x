@@ -49,6 +49,8 @@ SCREENS = {
     "anniversary_edit": f'{G}("t-mem").click();{G}("ann-open").click();document.querySelector("#ann-list .nrow").click()',
     "calendar_move": f'{G}("t-mem").click();{G}("cal-next").click();var b=null,c=document.querySelectorAll(".cd:not(.off)");for(var i=0;i<c.length&&!b;i++){{c[i].click();b=document.querySelector("#cal-day .ok.plain")}}if(b)b.click()',
     "add_plan": f'{G}("add-btn").click();{G}("i-more-btn").click();{G}("i-plan").value="2026-12-19";{G}("i-plan-time").value="18:30";{G}("i-plan").scrollIntoView()',
+    "gacha_lemon": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule lemon"}},900)',
+    "gacha_burger": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule burger"}},900)',
     "rules": f'{G}("t-gacha").click();{G}("g-rules").click()',
     "who": "WHO",
     "lock": "LOCK",

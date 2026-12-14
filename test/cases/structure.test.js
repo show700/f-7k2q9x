@@ -119,8 +119,8 @@ run(async (w, check) => {
   const rules = (js.match(/function openRules\(\) \{([\s\S]*?)\n\}/) || ["", ""])[1].replace(/^\s*\/\/.*$/gm, "");
   const notes = (js.match(/var UPDATES = \[([\s\S]*?)\n\];/) || ["", ""])[1];
   check(
-    rules.length > 100 && notes.length > 100 && !/レモンサワー/.test(rules + notes),
-    "the lemon sour is not announced in the rules or the update notes"
+    rules.length > 100 && notes.length > 100 && !/レモンサワー|マクドナルド/.test(rules + notes),
+    "the hidden fortunes are not announced in the rules or the update notes"
   );
 
   // ---- nothing secret in the repository ----

@@ -285,5 +285,24 @@ function renderHome() {
       })
     );
   }
+  // Folded, the section is one line that says how many things wait behind it.
+  var shut = newsShut();
+  $("hm-news-h").textContent = "あたらしいこと" + (shut && rows.length ? "（" + rows.length + "件）" : "");
+  $("hm-news-h").className = "hm-h fold" + (shut ? " shut" : "");
+  hn.hidden = shut;
 }
 var newsOpen = false;
+// Tapping the heading folds the news away and brings it back; the phone remembers which.
+function newsShut() {
+  try {
+    return localStorage.getItem("futari-newsfold") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+$("hm-news-h").addEventListener("click", function () {
+  try {
+    localStorage.setItem("futari-newsfold", newsShut() ? "" : "1");
+  } catch (e) {}
+  renderHome();
+});

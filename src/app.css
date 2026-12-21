@@ -879,6 +879,39 @@ button {
   font-weight: 700;
   letter-spacing: 0.14em;
 }
+/* a heading that folds its section: the same look, plus a small arrow at the right */
+.hm-h.fold {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 4px);
+  margin: 16px 2px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+.hm-head + .hm-h.fold {
+  margin-top: 0;
+}
+.hm-h.fold::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 3px auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.hm-h.fold.shut::after {
+  margin-bottom: 0;
+  transform: rotate(-45deg);
+}
+.hm-h.fold.shut {
+  margin-bottom: 6px;
+}
 .nrow {
   display: flex;
   align-items: center;

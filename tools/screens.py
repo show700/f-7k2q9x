@@ -51,6 +51,7 @@ SCREENS = {
     "add_plan": f'{G}("add-btn").click();{G}("i-more-btn").click();{G}("i-plan").value="2026-12-19";{G}("i-plan-time").value="18:30";{G}("i-plan").scrollIntoView()',
     "gacha_lemon": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule lemon"}},900)',
     "gacha_burger": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule burger"}},900)',
+    "home_news_folded": f'{G}("hm-news-h").click()',
     "rules": f'{G}("t-gacha").click();{G}("g-rules").click()',
     "who": "WHO",
     "lock": "LOCK",

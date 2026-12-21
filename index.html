@@ -896,6 +896,39 @@ button {
   font-weight: 700;
   letter-spacing: 0.14em;
 }
+/* a heading that folds its section: the same look, plus a small arrow at the right */
+.hm-h.fold {
+  display: flex;
+  align-items: center;
+  width: calc(100% - 4px);
+  margin: 16px 2px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+.hm-head + .hm-h.fold {
+  margin-top: 0;
+}
+.hm-h.fold::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 3px auto;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.hm-h.fold.shut::after {
+  margin-bottom: 0;
+  transform: rotate(-45deg);
+}
+.hm-h.fold.shut {
+  margin-bottom: 6px;
+}
 .nrow {
   display: flex;
   align-items: center;
@@ -3283,7 +3316,7 @@ body {
 <div class="app">
 <section class="page" id="pg-home" hidden>
 <div class="hm-head"><h1 id="hm-hi">こんにちは</h1><p id="hm-sub"></p><button type="button" class="bell" id="hm-feed" aria-label="お知らせ"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button></div>
-<h2 class="hm-h" id="hm-news-h">あたらしいこと</h2>
+<button type="button" class="hm-h fold" id="hm-news-h">あたらしいこと</button>
 <div id="hm-news"></div>
 <button type="button" class="next" id="hm-next" hidden><span class="nx-l"><small id="hm-next-d"></small><b id="hm-next-t"></b><small id="hm-next-m" hidden></small></span><span class="nx-r"><i id="hm-next-u"></i><em id="hm-next-n"></em><i id="hm-next-v"></i></span></button>
 <div id="hm-days"></div>
@@ -3533,7 +3566,7 @@ body {
 </div>
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
-<p class="hint ver" id="app-ver">この画面の版：ecd4cf6</p>
+<p class="hint ver" id="app-ver">この画面の版：dea6462</p>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="info-view" hidden>
@@ -5185,8 +5218,27 @@ function renderHome() {
       })
     );
   }
+  // Folded, the section is one line that says how many things wait behind it.
+  var shut = newsShut();
+  $("hm-news-h").textContent = "あたらしいこと" + (shut && rows.length ? "（" + rows.length + "件）" : "");
+  $("hm-news-h").className = "hm-h fold" + (shut ? " shut" : "");
+  hn.hidden = shut;
 }
 var newsOpen = false;
+// Tapping the heading folds the news away and brings it back; the phone remembers which.
+function newsShut() {
+  try {
+    return localStorage.getItem("futari-newsfold") === "1";
+  } catch (e) {
+    return false;
+  }
+}
+$("hm-news-h").addEventListener("click", function () {
+  try {
+    localStorage.setItem("futari-newsfold", newsShut() ? "" : "1");
+  } catch (e) {}
+  renderHome();
+});
 // ---- calendar: the days we plan to go (cards not yet done) and the days we went, a month at a time ----
 var cal = { y: 0, m: 0, sel: "", view: "cal" };
 function ymd(d) {

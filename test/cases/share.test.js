@@ -81,5 +81,21 @@ run(async (w, check) => {
   c.tap("add-btn");
   c.el("i-title").value = "なにか";
   check(!/共有から/.test(c.el("i-hint").textContent), "a form opened by hand does not talk about sharing");
+
+  // typed by hand: the same notice, and it goes away when the name stops matching
+  c.el("i-url").value = ""; // the link left in the form is itself in the list; this part is about the name
+  c.type("i-title", "すし処 みなと");
+  check(
+    /「すし処 みなと」は、もうリストにあります/.test(c.el("i-hint").textContent),
+    "a name typed by hand that is already in the list is pointed out"
+  );
+  c.type("i-title", "すし処 みなと 別館");
+  check(c.el("i-hint").textContent === "", "and the notice goes when the name no longer matches");
+  c.submit("item-form");
+  await w.sleep(80);
+  check(
+    w.post("listItems", null).result.some(x => x.title === "すし処 みなと 別館"),
+    "it never stops the card from being added"
+  );
   void pressed;
 });

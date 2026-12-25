@@ -46,4 +46,25 @@ run(async (w, check) => {
   a.boot();
   await w.sleep(60);
   check(!a.el("hm-news").hidden, "and it stays open");
+
+  // a wish waiting to be granted stays in view even when the section is folded
+  const at = n => new w.FDate(w.clock.now + n * 864e5);
+  w.sheets.gacha.rows.push(["wish-1", at(-3), "はな", "ticket", "small", "肩もみ10分", at(-1), ""]);
+  a.tap("hm-news-h");
+  a.boot();
+  await w.sleep(60);
+  const rows = a.el("hm-news").childNodes;
+  const shown = rows.filter(r => !r.hidden);
+  check(
+    a.el("hm-news").hidden === false && shown.length === 1 && /肩もみ10分/.test(a.allText(shown[0])),
+    "folded, the wish alone is still shown"
+  );
+  check(
+    a.el("hm-news-h").textContent === "あたらしいこと（4件）",
+    "and the heading still counts everything: " + a.el("hm-news-h").textContent
+  );
+  w.post("grantTicket", { name: "たろう", id: "wish-1" });
+  a.boot();
+  await w.sleep(60);
+  check(a.el("hm-news").hidden === true, "once it is granted, folded means folded again");
 });

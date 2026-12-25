@@ -321,6 +321,7 @@ function createWorld(opts) {
     };
     c.text = id => (els[id] && !els[id].hidden ? allText(els[id]) : "");
     c.find = (id, f) => findNode(els[id], f);
+    c.allText = allText;
     // The first thing under the element `id` whose class contains `cls` and whose text contains `words`.
     c.row = (id, cls, words) =>
       findNode(

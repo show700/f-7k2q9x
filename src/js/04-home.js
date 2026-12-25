@@ -309,7 +309,12 @@ function renderHome() {
   var shut = newsShut();
   $("hm-news-h").textContent = "あたらしいこと" + (shut && rows.length ? "（" + rows.length + "件）" : "");
   $("hm-news-h").className = "hm-h fold" + (shut ? " shut" : "");
-  hn.hidden = shut;
+  // A wish waiting to be granted is not something to miss: folded, those rows alone stay in view.
+  hn.hidden = shut && !asks.length;
+  if (shut)
+    Array.prototype.forEach.call(hn.childNodes, function (r) {
+      r.hidden = !/(^| )ask( |$)/.test(r.className || "");
+    });
   // The counts and the random pick are the least used part of home, so they fold too.
   var etcShut = foldIs("futari-etcfold");
   $("hm-etc-h").className = "hm-h fold" + (etcShut ? " shut" : "");

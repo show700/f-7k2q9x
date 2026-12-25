@@ -264,8 +264,12 @@ function sharedRecheck() {
   addHint(!!$("i-title").value.trim());
 }
 // Tells the person adding a card where it stands: already in the list, or ready to go in as it is.
+var dupHint = false;
 function addHint(ready) {
   var d = form.id ? null : sameCard($("i-url").value || $("i-insta").value, $("i-title").value);
+  // A notice put up while typing comes down again once the name no longer matches a card.
+  if (!d && dupHint && !ready) $("i-hint").textContent = "";
+  dupHint = !!d;
   if (d)
     $("i-hint").textContent =
       "「" +
@@ -666,6 +670,8 @@ $("i-more-btn").addEventListener("click", function () {
   setMore(true);
 });
 $("i-title").addEventListener("input", function () {
+  // typed by hand, a name that is already in the list is pointed out just as it is for something shared
+  addHint(false);
   applyGuess($("i-title").value);
 });
 $("i-del").addEventListener("click", deleteItem);

@@ -3674,7 +3674,7 @@ body {
 </div>
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
-<p class="hint ver" id="app-ver">この画面の版：c3fce94</p>
+<p class="hint ver" id="app-ver">この画面の版：3ad052f</p>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="info-view" hidden>
@@ -4929,6 +4929,7 @@ function draftFill(d) {
 }
 function openForm(it, blank) {
   sharedMore = "";
+  dupHint = false;
   returnTo = null;
   form.saved = false;
   form.id = it ? it.id : null;
@@ -5382,7 +5383,12 @@ function renderHome() {
   var shut = newsShut();
   $("hm-news-h").textContent = "あたらしいこと" + (shut && rows.length ? "（" + rows.length + "件）" : "");
   $("hm-news-h").className = "hm-h fold" + (shut ? " shut" : "");
-  hn.hidden = shut;
+  // A wish waiting to be granted is not something to miss: folded, those rows alone stay in view.
+  hn.hidden = shut && !asks.length;
+  if (shut)
+    Array.prototype.forEach.call(hn.childNodes, function (r) {
+      r.hidden = !/(^| )ask( |$)/.test(r.className || "");
+    });
   // The counts and the random pick are the least used part of home, so they fold too.
   var etcShut = foldIs("futari-etcfold");
   $("hm-etc-h").className = "hm-h fold" + (etcShut ? " shut" : "");
@@ -7060,8 +7066,12 @@ function sharedRecheck() {
   addHint(!!$("i-title").value.trim());
 }
 // Tells the person adding a card where it stands: already in the list, or ready to go in as it is.
+var dupHint = false;
 function addHint(ready) {
   var d = form.id ? null : sameCard($("i-url").value || $("i-insta").value, $("i-title").value);
+  // A notice put up while typing comes down again once the name no longer matches a card.
+  if (!d && dupHint && !ready) $("i-hint").textContent = "";
+  dupHint = !!d;
   if (d)
     $("i-hint").textContent =
       "「" +
@@ -7462,6 +7472,8 @@ $("i-more-btn").addEventListener("click", function () {
   setMore(true);
 });
 $("i-title").addEventListener("input", function () {
+  // typed by hand, a name that is already in the list is pointed out just as it is for something shared
+  addHint(false);
   applyGuess($("i-title").value);
 });
 $("i-del").addEventListener("click", deleteItem);

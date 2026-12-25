@@ -194,6 +194,7 @@ function draftFill(d) {
 }
 function openForm(it, blank) {
   sharedMore = "";
+  dupHint = false;
   returnTo = null;
   form.saved = false;
   form.id = it ? it.id : null;

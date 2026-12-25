@@ -239,6 +239,31 @@ function cardNode(it, sample) {
   }
   return card;
 }
+// One line under the filters that says what the list is narrowed to right now, with one button to undo all of it.
+// Search and "new only" each replace the other filters (visibleItems), so the line says only that.
+function filterNow(shown) {
+  var words = queryWords(),
+    parts = [];
+  if (words.length) parts.push("「" + $("q").value.trim() + "」でさがしています");
+  else if (newOnly) parts.push("あたらしいものだけ");
+  else {
+    if (filter.kind !== "all") parts.push(KIND_LABEL[filter.kind]);
+    if (filter.tag) parts.push("#" + filter.tag);
+    if (bothOnly) parts.push("ふたりとも行きたい");
+  }
+  $("f-now").hidden = !parts.length;
+  $("f-now-t").textContent = parts.length ? parts.join("・") + "：" + shown + "件" : "";
+}
+function filterClear() {
+  $("q").value = "";
+  $("q-wrap").hidden = true;
+  newOnly = false;
+  bothOnly = false;
+  filter.kind = "all";
+  filter.tag = null;
+  remember();
+  render();
+}
 function render() {
   netShow();
   $("trash-open").textContent = "ごみ箱（" + trash.length + "）";
@@ -373,6 +398,7 @@ function render() {
     return;
   }
   var vis = visibleItems();
+  filterNow(vis.length);
   var searching = queryWords().length > 0;
   $("q-info").hidden = !searching;
   $("tip").hidden = tipSeen || readOnly || !loaded || !items.length || searching;

@@ -128,8 +128,34 @@ window.fetch = function (u, o) {
               ],
               today: "2026-12-09",
               players: {
-                たろう: { stamps: 3, drawnToday: false, tickets: [] },
-                はな: { stamps: 1, drawnToday: false, tickets: [] }
+                たろう: {
+                  stamps: 3,
+                  drawnToday: false,
+                  tickets: [
+                    { id: "t1", size: "small", at: now - 9 * 864e5 },
+                    {
+                      id: "t2",
+                      size: "small",
+                      at: now - 20 * 864e5,
+                      usedAt: now - 12 * 864e5,
+                      wish: "肩もみ10分",
+                      doneAt: now - 11 * 864e5
+                    }
+                  ]
+                },
+                はな: {
+                  stamps: 1,
+                  drawnToday: false,
+                  tickets: [
+                    {
+                      id: "t3",
+                      size: "big",
+                      at: now - 30 * 864e5,
+                      usedAt: now - 3 * 864e5,
+                      wish: "行きたいお店に連れていって"
+                    }
+                  ]
+                }
               }
             }
           : true;

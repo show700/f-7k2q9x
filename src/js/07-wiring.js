@@ -95,6 +95,7 @@ wireSeg("f-kind", function (v) {
   remember();
   render();
 });
+$("f-now-x").addEventListener("click", filterClear);
 wireSeg("f-view", function (v) {
   view = v;
   try {
@@ -628,10 +629,25 @@ if ("serviceWorker" in navigator) {
   try {
     navigator.serviceWorker.register("sw.js").catch(function () {});
     navigator.serviceWorker.addEventListener("message", function (e) {
-      if (e.data && e.data.type === "futari-updated") updateReady = true;
+      if (e.data && e.data.type === "futari-updated") {
+        updateReady = true;
+        $("upd").hidden = false;
+      }
     });
   } catch (e) {}
 }
+// The newer version can also be taken at once: a bar says it has arrived, and a tap switches to it.
+// Anything not yet sent would be lost by reloading, so the bar waits for that first.
+$("upd").addEventListener("click", function () {
+  if (outbox.length) {
+    toast("送信中のものがあります。少し待ってから、もう一度押してください");
+    return;
+  }
+  if (!$("backdrop").hidden && !$("item-form").hidden && !form.id) draftKeep();
+  try {
+    location.reload();
+  } catch (e) {}
+});
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || !updateReady) return;
   if (!$("backdrop").hidden || outbox.length || locked || $("q").value) return;

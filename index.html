@@ -945,7 +945,8 @@ button {
     0 1px 2px rgba(75, 53, 42, 0.05),
     0 8px 20px -8px rgba(75, 53, 42, 0.14);
 }
-#hm-news .more {
+#hm-news .more,
+#hm-plans .more {
   display: block;
   width: 100%;
   border: 0;
@@ -3302,6 +3303,79 @@ body {
   flex: 1;
   min-width: 0;
 }
+.t-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+/* the line that says what the list is narrowed to */
+.fnow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.fnow[hidden] {
+  display: none;
+}
+.fnow span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fnow button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+/* a new version has arrived: sits above the bottom tabs until tapped */
+.upd {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -8px rgba(75, 53, 42, 0.5);
+}
+.upd[hidden] {
+  display: none;
+}
+.upd b {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--apricot);
+  color: var(--ink);
+  font-size: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .capsule.shake,
   .capsule.open,
@@ -3354,6 +3428,7 @@ body {
 <div class="g-box">
 <div class="lbl">もっている券</div>
 <div id="g-tickets"></div>
+<button type="button" class="text-btn" id="g-wishes" hidden>これまでのおねがい</button>
 </div>
 <div class="g-box">
 <div class="lbl" id="g-other-label"></div>
@@ -3389,6 +3464,7 @@ body {
 <span id="f-both"></span>
 <button type="button" class="chip tagbtn" id="f-tag-btn" aria-pressed="false" hidden>タグ</button>
 </div>
+<div class="fnow" id="f-now" hidden><span id="f-now-t"></span><button type="button" id="f-now-x">ぜんぶ外す</button></div>
 </div>
 <div class="search" id="q-wrap" role="search" hidden>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
@@ -3566,7 +3642,7 @@ body {
 </div>
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
-<p class="hint ver" id="app-ver">この画面の版：dea6462</p>
+<p class="hint ver" id="app-ver">この画面の版：67fa54f</p>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="info-view" hidden>
@@ -3597,6 +3673,10 @@ body {
 <div id="move-view" hidden>
 <div class="field"><label for="move-date">行く日</label><input type="date" id="move-date"></div>
 <div class="btns"><button type="button" class="secondary" id="move-clear">日にちを消す</button><button type="button" class="primary" id="move-save">この日にする</button></div>
+</div>
+<div id="wish-view" hidden>
+<div id="wish-list"></div>
+<div class="btns"><button type="button" class="secondary" data-close>とじる</button></div>
 </div>
 <div id="feed-view" hidden>
 <p class="hint">ふたりの最近のできごとと、アプリの更新。消えた「あたらしいこと」も、ここで見返せます。</p>
@@ -3664,6 +3744,7 @@ body {
 <button type="submit" class="primary" id="lock-btn">ひらく</button>
 </form>
 </div>
+<button type="button" class="upd" id="upd" hidden>新しい版があります<b>タップで切り替え</b></button>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 (function () {
@@ -4435,6 +4516,31 @@ function cardNode(it, sample) {
   }
   return card;
 }
+// One line under the filters that says what the list is narrowed to right now, with one button to undo all of it.
+// Search and "new only" each replace the other filters (visibleItems), so the line says only that.
+function filterNow(shown) {
+  var words = queryWords(),
+    parts = [];
+  if (words.length) parts.push("「" + $("q").value.trim() + "」でさがしています");
+  else if (newOnly) parts.push("あたらしいものだけ");
+  else {
+    if (filter.kind !== "all") parts.push(KIND_LABEL[filter.kind]);
+    if (filter.tag) parts.push("#" + filter.tag);
+    if (bothOnly) parts.push("ふたりとも行きたい");
+  }
+  $("f-now").hidden = !parts.length;
+  $("f-now-t").textContent = parts.length ? parts.join("・") + "：" + shown + "件" : "";
+}
+function filterClear() {
+  $("q").value = "";
+  $("q-wrap").hidden = true;
+  newOnly = false;
+  bothOnly = false;
+  filter.kind = "all";
+  filter.tag = null;
+  remember();
+  render();
+}
 function render() {
   netShow();
   $("trash-open").textContent = "ごみ箱（" + trash.length + "）";
@@ -4569,6 +4675,7 @@ function render() {
     return;
   }
   var vis = visibleItems();
+  filterNow(vis.length);
   var searching = queryWords().length > 0;
   $("q-info").hidden = !searching;
   $("tip").hidden = tipSeen || readOnly || !loaded || !items.length || searching;
@@ -4610,6 +4717,7 @@ var SHEET_VIEWS = {
   day: "day-view",
   feed: "feed-view",
   move: "move-view",
+  wish: "wish-view",
   tag: "tag-view",
   ann: "ann-view"
 };
@@ -5023,9 +5131,11 @@ function renderHome() {
   }
   var hp = $("hm-plans");
   hp.textContent = "";
+  // Passed plans: the two latest show; more than that wait behind one line, so none is left unreachable.
+  var lateShown = lateOpen ? missed : missed.slice(-2);
   coming
     .slice(1, 4)
-    .concat(missed.slice(-2))
+    .concat(lateShown)
     .forEach(function (it) {
       var late = planDays(it) < 0;
       var pp = el("p", { text: it.title });
@@ -5086,6 +5196,20 @@ function renderHome() {
         )
       );
     });
+  if (missed.length > lateShown.length)
+    hp.appendChild(
+      el("button", {
+        type: "button",
+        class: "more",
+        text: "過ぎた予定 ほか " + (missed.length - lateShown.length) + "件を見る",
+        on: {
+          click: function () {
+            lateOpen = true;
+            renderHome();
+          }
+        }
+      })
+    );
   var hero = $("hm-hero"),
     p = G && gMe() ? G.players[gMe()] : null;
   hero.hidden = !G || locked;
@@ -5225,6 +5349,7 @@ function renderHome() {
   hn.hidden = shut;
 }
 var newsOpen = false;
+var lateOpen = false;
 // Tapping the heading folds the news away and brings it back; the phone remembers which.
 function newsShut() {
   try {
@@ -6717,6 +6842,7 @@ wireSeg("f-kind", function (v) {
   remember();
   render();
 });
+$("f-now-x").addEventListener("click", filterClear);
 wireSeg("f-view", function (v) {
   view = v;
   try {
@@ -7250,10 +7376,25 @@ if ("serviceWorker" in navigator) {
   try {
     navigator.serviceWorker.register("sw.js").catch(function () {});
     navigator.serviceWorker.addEventListener("message", function (e) {
-      if (e.data && e.data.type === "futari-updated") updateReady = true;
+      if (e.data && e.data.type === "futari-updated") {
+        updateReady = true;
+        $("upd").hidden = false;
+      }
     });
   } catch (e) {}
 }
+// The newer version can also be taken at once: a bar says it has arrived, and a tap switches to it.
+// Anything not yet sent would be lost by reloading, so the bar waits for that first.
+$("upd").addEventListener("click", function () {
+  if (outbox.length) {
+    toast("送信中のものがあります。少し待ってから、もう一度押してください");
+    return;
+  }
+  if (!$("backdrop").hidden && !$("item-form").hidden && !form.id) draftKeep();
+  try {
+    location.reload();
+  } catch (e) {}
+});
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible" || !updateReady) return;
   if (!$("backdrop").hidden || outbox.length || locked || $("q").value) return;
@@ -7625,10 +7766,93 @@ function useStart(row, t) {
     }
   });
   row.appendChild(el("div", { class: "t-use" }, [inp, ok]));
+  // Ideas to start from: what the two of us have asked for before, then a few usual ones. A tap fills the field.
+  var ideas = el("div", { class: "t-ideas" });
+  wishIdeas(t).forEach(function (w) {
+    ideas.appendChild(
+      el("button", {
+        type: "button",
+        class: "chip",
+        text: w,
+        on: {
+          click: function () {
+            inp.value = w;
+          }
+        }
+      })
+    );
+  });
+  row.appendChild(ideas);
   try {
     inp.focus();
   } catch (e) {}
 }
+var WISH_IDEAS = {
+  small: ["肩もみ10分", "アイスを買ってきて", "洗いものをおねがい", "好きなごはんを作って"],
+  big: ["行きたいお店に連れていって", "1日ゆっくりさせて", "次のおでかけの行き先を決めさせて"]
+};
+// Every ticket that has been used, by either of us, newest first.
+function usedWishes() {
+  var out = [];
+  ((G && G.members) || []).forEach(function (m) {
+    ((G.players[m] || {}).tickets || []).forEach(function (t) {
+      if (t.usedAt) out.push({ who: m, t: t });
+    });
+  });
+  return out.sort(function (a, b) {
+    return b.t.usedAt - a.t.usedAt;
+  });
+}
+function wishIdeas(t) {
+  var size = t.size === "big" ? "big" : "small",
+    n = {},
+    past = [];
+  usedWishes().forEach(function (w) {
+    var k = w.t.wish;
+    if (!k || k.length > 24 || (w.t.size === "big" ? "big" : "small") !== size) return;
+    if (!n[k]) past.push(k);
+    n[k] = (n[k] || 0) + 1;
+  });
+  past.sort(function (a, b) {
+    return n[b] - n[a];
+  });
+  return past
+    .slice(0, 3)
+    .concat(
+      WISH_IDEAS[size].filter(function (w) {
+        return !n[w];
+      })
+    )
+    .slice(0, 6);
+}
+// All the wishes so far, to look back on: who asked, what for, and whether it was granted.
+function openWishes() {
+  var box = $("wish-list"),
+    all = usedWishes();
+  box.textContent = "";
+  if (!all.length) box.appendChild(el("p", { class: "hint", text: "まだ使った券はありません。" }));
+  all.forEach(function (w) {
+    var pp = el("p", { text: w.t.wish });
+    pp.appendChild(
+      el("small", {
+        text: [
+          w.who + " のおねがい",
+          md(w.t.usedAt),
+          tName(w.t),
+          w.t.doneAt ? "✓ " + md(w.t.doneAt) + " に叶えた" : "まだ"
+        ].join("・")
+      })
+    );
+    box.appendChild(
+      el("div", { class: "nrow" + (w.t.doneAt ? "" : " ask") }, [
+        el("span", { class: "av", text: w.who.slice(0, 1) }),
+        pp
+      ])
+    );
+  });
+  openSheet("wish", "これまでのおねがい");
+}
+$("g-wishes").addEventListener("click", openWishes);
 function gRender(msg) {
   var me = gMe(),
     p = G.players[me];
@@ -7660,6 +7884,9 @@ function gRender(msg) {
   mine.slice(0, 12).forEach(function (t) {
     box.appendChild(ticketNode(t, true));
   });
+  var nw = usedWishes().length;
+  $("g-wishes").hidden = !nw;
+  $("g-wishes").textContent = "これまでのおねがい（" + nw + "）";
   var other = G.members.filter(function (m) {
     return m !== me;
   })[0];
@@ -7695,10 +7922,19 @@ function gRender(msg) {
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-14b";
+var WHATS_V = "2026-12-25a";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+  {
+    day: "2026-12-25",
+    title: "こまかいところが使いやすくなりました",
+    lines: [
+      "おねがい券：使うときに、これまでのおねがいや例から選べます。ガチャの画面の「これまでのおねがい」で、叶えたかどうかも見返せます。",
+      "リスト：しぼり込んでいるあいだ、何でしぼっているかが1行で出ます。「ぜんぶ外す」で元に戻ります。",
+      "新しい版：アプリが新しくなると「新しい版があります」と出ます。押すとその場で切り替わります。"
+    ]
+  },
   {
     day: "2026-12-14",
     title: "スタンプは10個で交換になりました",

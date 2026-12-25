@@ -59,6 +59,7 @@
 <div class="g-box">
 <div class="lbl">もっている券</div>
 <div id="g-tickets"></div>
+<button type="button" class="text-btn" id="g-wishes" hidden>これまでのおねがい</button>
 </div>
 <div class="g-box">
 <div class="lbl" id="g-other-label"></div>
@@ -94,6 +95,7 @@
 <span id="f-both"></span>
 <button type="button" class="chip tagbtn" id="f-tag-btn" aria-pressed="false" hidden>タグ</button>
 </div>
+<div class="fnow" id="f-now" hidden><span id="f-now-t"></span><button type="button" id="f-now-x">ぜんぶ外す</button></div>
 </div>
 <div class="search" id="q-wrap" role="search" hidden>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
@@ -303,6 +305,10 @@
 <div class="field"><label for="move-date">行く日</label><input type="date" id="move-date"></div>
 <div class="btns"><button type="button" class="secondary" id="move-clear">日にちを消す</button><button type="button" class="primary" id="move-save">この日にする</button></div>
 </div>
+<div id="wish-view" hidden>
+<div id="wish-list"></div>
+<div class="btns"><button type="button" class="secondary" data-close>とじる</button></div>
+</div>
 <div id="feed-view" hidden>
 <p class="hint">ふたりの最近のできごとと、アプリの更新。消えた「あたらしいこと」も、ここで見返せます。</p>
 <div id="feed-list"></div>
@@ -369,6 +375,7 @@
 <button type="submit" class="primary" id="lock-btn">ひらく</button>
 </form>
 </div>
+<button type="button" class="upd" id="upd" hidden>新しい版があります<b>タップで切り替え</b></button>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>/*__JS__*/</script>
 </body>

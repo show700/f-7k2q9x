@@ -14,6 +14,7 @@ var SHEET_VIEWS = {
   day: "day-view",
   feed: "feed-view",
   move: "move-view",
+  wish: "wish-view",
   tag: "tag-view",
   ann: "ann-view"
 };

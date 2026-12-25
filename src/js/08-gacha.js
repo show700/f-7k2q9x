@@ -330,10 +330,93 @@ function useStart(row, t) {
     }
   });
   row.appendChild(el("div", { class: "t-use" }, [inp, ok]));
+  // Ideas to start from: what the two of us have asked for before, then a few usual ones. A tap fills the field.
+  var ideas = el("div", { class: "t-ideas" });
+  wishIdeas(t).forEach(function (w) {
+    ideas.appendChild(
+      el("button", {
+        type: "button",
+        class: "chip",
+        text: w,
+        on: {
+          click: function () {
+            inp.value = w;
+          }
+        }
+      })
+    );
+  });
+  row.appendChild(ideas);
   try {
     inp.focus();
   } catch (e) {}
 }
+var WISH_IDEAS = {
+  small: ["肩もみ10分", "アイスを買ってきて", "洗いものをおねがい", "好きなごはんを作って"],
+  big: ["行きたいお店に連れていって", "1日ゆっくりさせて", "次のおでかけの行き先を決めさせて"]
+};
+// Every ticket that has been used, by either of us, newest first.
+function usedWishes() {
+  var out = [];
+  ((G && G.members) || []).forEach(function (m) {
+    ((G.players[m] || {}).tickets || []).forEach(function (t) {
+      if (t.usedAt) out.push({ who: m, t: t });
+    });
+  });
+  return out.sort(function (a, b) {
+    return b.t.usedAt - a.t.usedAt;
+  });
+}
+function wishIdeas(t) {
+  var size = t.size === "big" ? "big" : "small",
+    n = {},
+    past = [];
+  usedWishes().forEach(function (w) {
+    var k = w.t.wish;
+    if (!k || k.length > 24 || (w.t.size === "big" ? "big" : "small") !== size) return;
+    if (!n[k]) past.push(k);
+    n[k] = (n[k] || 0) + 1;
+  });
+  past.sort(function (a, b) {
+    return n[b] - n[a];
+  });
+  return past
+    .slice(0, 3)
+    .concat(
+      WISH_IDEAS[size].filter(function (w) {
+        return !n[w];
+      })
+    )
+    .slice(0, 6);
+}
+// All the wishes so far, to look back on: who asked, what for, and whether it was granted.
+function openWishes() {
+  var box = $("wish-list"),
+    all = usedWishes();
+  box.textContent = "";
+  if (!all.length) box.appendChild(el("p", { class: "hint", text: "まだ使った券はありません。" }));
+  all.forEach(function (w) {
+    var pp = el("p", { text: w.t.wish });
+    pp.appendChild(
+      el("small", {
+        text: [
+          w.who + " のおねがい",
+          md(w.t.usedAt),
+          tName(w.t),
+          w.t.doneAt ? "✓ " + md(w.t.doneAt) + " に叶えた" : "まだ"
+        ].join("・")
+      })
+    );
+    box.appendChild(
+      el("div", { class: "nrow" + (w.t.doneAt ? "" : " ask") }, [
+        el("span", { class: "av", text: w.who.slice(0, 1) }),
+        pp
+      ])
+    );
+  });
+  openSheet("wish", "これまでのおねがい");
+}
+$("g-wishes").addEventListener("click", openWishes);
 function gRender(msg) {
   var me = gMe(),
     p = G.players[me];
@@ -365,6 +448,9 @@ function gRender(msg) {
   mine.slice(0, 12).forEach(function (t) {
     box.appendChild(ticketNode(t, true));
   });
+  var nw = usedWishes().length;
+  $("g-wishes").hidden = !nw;
+  $("g-wishes").textContent = "これまでのおねがい（" + nw + "）";
   var other = G.members.filter(function (m) {
     return m !== me;
   })[0];
@@ -400,10 +486,19 @@ function gRender(msg) {
 var whoAsked = false;
 // Two short notes for the person who was not there when things were built: what changed lately (shown once per phone
 // each time WHATS_V moves), and the gacha's rules. Edit WHATS and WHATS_V together when something worth telling ships.
-var WHATS_V = "2026-12-14b";
+var WHATS_V = "2026-12-25a";
 // What changed, newest first. The first entry is what a phone is shown once (it goes with WHATS_V); all of them
 // stay readable from the news sheet on home.
 var UPDATES = [
+  {
+    day: "2026-12-25",
+    title: "こまかいところが使いやすくなりました",
+    lines: [
+      "おねがい券：使うときに、これまでのおねがいや例から選べます。ガチャの画面の「これまでのおねがい」で、叶えたかどうかも見返せます。",
+      "リスト：しぼり込んでいるあいだ、何でしぼっているかが1行で出ます。「ぜんぶ外す」で元に戻ります。",
+      "新しい版：アプリが新しくなると「新しい版があります」と出ます。押すとその場で切り替わります。"
+    ]
+  },
   {
     day: "2026-12-14",
     title: "スタンプは10個で交換になりました",

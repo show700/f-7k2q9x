@@ -90,9 +90,11 @@ function renderHome() {
   }
   var hp = $("hm-plans");
   hp.textContent = "";
+  // Passed plans: the two latest show; more than that wait behind one line, so none is left unreachable.
+  var lateShown = lateOpen ? missed : missed.slice(-2);
   coming
     .slice(1, 4)
-    .concat(missed.slice(-2))
+    .concat(lateShown)
     .forEach(function (it) {
       var late = planDays(it) < 0;
       var pp = el("p", { text: it.title });
@@ -153,6 +155,20 @@ function renderHome() {
         )
       );
     });
+  if (missed.length > lateShown.length)
+    hp.appendChild(
+      el("button", {
+        type: "button",
+        class: "more",
+        text: "過ぎた予定 ほか " + (missed.length - lateShown.length) + "件を見る",
+        on: {
+          click: function () {
+            lateOpen = true;
+            renderHome();
+          }
+        }
+      })
+    );
   var hero = $("hm-hero"),
     p = G && gMe() ? G.players[gMe()] : null;
   hero.hidden = !G || locked;
@@ -292,6 +308,7 @@ function renderHome() {
   hn.hidden = shut;
 }
 var newsOpen = false;
+var lateOpen = false;
 // Tapping the heading folds the news away and brings it back; the phone remembers which.
 function newsShut() {
   try {

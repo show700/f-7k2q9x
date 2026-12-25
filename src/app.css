@@ -928,7 +928,8 @@ button {
     0 1px 2px rgba(75, 53, 42, 0.05),
     0 8px 20px -8px rgba(75, 53, 42, 0.14);
 }
-#hm-news .more {
+#hm-news .more,
+#hm-plans .more {
   display: block;
   width: 100%;
   border: 0;
@@ -3284,6 +3285,79 @@ body {
 .t-use input {
   flex: 1;
   min-width: 0;
+}
+.t-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+/* the line that says what the list is narrowed to */
+.fnow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.fnow[hidden] {
+  display: none;
+}
+.fnow span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fnow button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+/* a new version has arrived: sits above the bottom tabs until tapped */
+.upd {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -8px rgba(75, 53, 42, 0.5);
+}
+.upd[hidden] {
+  display: none;
+}
+.upd b {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--apricot);
+  color: var(--ink);
+  font-size: 12px;
 }
 @media (prefers-reduced-motion: reduce) {
   .capsule.shake,

@@ -204,7 +204,9 @@ function createWorld(opts) {
         els[id] ||
         (els[id] = Object.assign(
           mkEl(id),
-          ["backdrop", "jp", "q-wrap", "lock", "tip", "news", "crop", "viewer"].includes(id) ? { hidden: true } : {}
+          ["backdrop", "jp", "q-wrap", "lock", "tip", "news", "crop", "viewer", "upd", "f-now", "g-wishes"].includes(id)
+            ? { hidden: true }
+            : {}
         )),
       createElement: t => mkEl(t),
       createTextNode: t => ({ text: t }),
@@ -215,7 +217,21 @@ function createWorld(opts) {
         return vis;
       }
     };
-    const location = { search: search || "", pathname: "/f/" };
+    // The page reloading itself is only counted; the background script's messages are sent with c.swSay().
+    const sw = { listeners: [], reloads: 0 };
+    const location = {
+      search: search || "",
+      pathname: "/f/",
+      reload() {
+        sw.reloads++;
+      }
+    };
+    const navigator = {
+      serviceWorker: {
+        register: () => Promise.resolve(),
+        addEventListener: (type, f) => sw.listeners.push(f)
+      }
+    };
     let replaced = null;
     let depth = 0,
       left = false;
@@ -248,7 +264,15 @@ function createWorld(opts) {
     const c = {
       els,
       store,
+      // What the background script tells the page, and how often the page has reloaded itself.
+      swSay(data) {
+        sw.listeners.forEach(f => f({ data }));
+      },
+      get reloads() {
+        return sw.reloads;
+      },
       boot() {
+        sw.listeners.length = 0;
         for (const k in els) delete els[k];
         new Function(
           "document",
@@ -262,7 +286,7 @@ function createWorld(opts) {
           "Date",
           "URLSearchParams",
           src
-        )(document, window, localStorage, {}, () => 0, fetch, location, history, FDate, URLSearchParams);
+        )(document, window, localStorage, navigator, () => 0, fetch, location, history, FDate, URLSearchParams);
       },
       back() {
         depth--;

@@ -175,6 +175,10 @@ function renderHome() {
   if (!hero.hidden) {
     var can = !p || !p.drawnToday;
     hero.className = "hero" + (can ? "" : " drawn");
+    // Still to draw today: the card sits right under the news, where it is seen at once.
+    // Drawn: it shrinks to one line and steps down below the plans.
+    var slot = $(can ? "hm-gacha-top" : "hm-gacha-low");
+    if (hero.parentNode !== slot) slot.appendChild(hero);
     $("hm-hero-t").textContent = can ? "今日のガチャ" : "今日は「" + gToday(gMe(), p.drawnToday) + "」でした";
     $("hm-hero-s").textContent = p
       ? "スタンプ " +
@@ -306,20 +310,33 @@ function renderHome() {
   $("hm-news-h").textContent = "あたらしいこと" + (shut && rows.length ? "（" + rows.length + "件）" : "");
   $("hm-news-h").className = "hm-h fold" + (shut ? " shut" : "");
   hn.hidden = shut;
+  // The counts and the random pick are the least used part of home, so they fold too.
+  var etcShut = foldIs("futari-etcfold");
+  $("hm-etc-h").className = "hm-h fold" + (etcShut ? " shut" : "");
+  $("hm-etc").hidden = etcShut;
 }
 var newsOpen = false;
 var lateOpen = false;
 // Tapping the heading folds the news away and brings it back; the phone remembers which.
-function newsShut() {
+function foldIs(key) {
   try {
-    return localStorage.getItem("futari-newsfold") === "1";
+    return localStorage.getItem(key) === "1";
   } catch (e) {
     return false;
   }
 }
-$("hm-news-h").addEventListener("click", function () {
+function foldFlip(key) {
   try {
-    localStorage.setItem("futari-newsfold", newsShut() ? "" : "1");
+    localStorage.setItem(key, foldIs(key) ? "" : "1");
   } catch (e) {}
   renderHome();
+}
+function newsShut() {
+  return foldIs("futari-newsfold");
+}
+$("hm-news-h").addEventListener("click", function () {
+  foldFlip("futari-newsfold");
+});
+$("hm-etc-h").addEventListener("click", function () {
+  foldFlip("futari-etcfold");
 });

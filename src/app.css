@@ -337,6 +337,34 @@ button {
 .hero.drawn .hb2 {
   display: none;
 }
+/* after the day's draw the card is one line: what came out, the count, and the way in */
+.hero.drawn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+}
+.hero.drawn b {
+  flex: 1 1 100%;
+  font-size: 15px;
+}
+.hero.drawn span {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+}
+.hero.drawn .hp {
+  display: none;
+}
+.hero.drawn em {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+#hm-gacha-top:not(:empty) {
+  margin-bottom: 14px;
+}
 @keyframes bob {
   50% {
     transform: rotate(-10deg) translateY(-5px);

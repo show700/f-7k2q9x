@@ -51,6 +51,8 @@ SCREENS = {
     "add_plan": f'{G}("add-btn").click();{G}("i-more-btn").click();{G}("i-plan").value="2026-12-19";{G}("i-plan-time").value="18:30";{G}("i-plan").scrollIntoView()',
     "gacha_lemon": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule lemon"}},900)',
     "gacha_burger": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-cap").className="capsule burger"}},900)',
+    "home_drawn": "DRAWN",
+    "home_etc_folded": f'{G}("hm-etc-h").click();{G}("hm-etc-h").scrollIntoView()',
     "home_news_folded": f'{G}("hm-news-h").click()',
     "list_narrowed": f'{G}("t-list").click();document.querySelector("#f-kind [data-v=food]").click()',
     "wishes": f'{G}("t-gacha").click();setTimeout(function(){{{G}("g-wishes").click()}},700)',
@@ -75,6 +77,10 @@ def mock_for(page):
 def build(page, mock, action, head="", tail=""):
     """One screen as a page of its own: the app with sample data, then `action` once it has loaded.
     `head` runs before the app, `tail` after the action is set up (test/browser.test.py uses both)."""
+    if action.startswith("DRAWN"):  # begin on a day when the gacha has already been drawn
+        line = "たろう: {\n                  stamps: 3,\n                  drawnToday: false,"
+        assert mock.count(line) == 1, "preview_mock.js: the sample player's line changed"
+        mock, action = mock.replace(line, line.replace("drawnToday: false", 'drawnToday: "s1"').replace("stamps: 3", "stamps: 4")), action[5:]
     for start, key in (("WHO", "futari-me"), ("LOCK", "futari-pass")):
         if action == start:  # begin without a name / without a password instead of doing something
             line = re.compile(r'localStorage\.setItem\("%s",[^)]*\);' % key)

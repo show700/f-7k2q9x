@@ -907,10 +907,21 @@ button {
   line-height: 1.25;
 }
 .hm-stats small {
+  display: block;
   color: var(--muted);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
+}
+.hm-stats .of {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+.hm-stats .of:empty {
+  display: none;
 }
 .hm-head + .hm-h {
   margin-top: 4px;
@@ -3489,9 +3500,9 @@ body {
 </div>
 </div>
 <div class="row2">
-<div class="stat" id="f-status" role="group" aria-label="行ったかどうかでしぼる">
+<div class="stat" id="f-status" role="group" aria-label="できたかどうかでしぼる">
 <button type="button" data-v="todo" aria-pressed="true">これから<b id="n-todo">0</b></button>
-<button type="button" data-v="done" aria-pressed="false">行った<b id="n-done">0</b></button>
+<button type="button" data-v="done" aria-pressed="false">できた<b id="n-done">0</b></button>
 </div>
 <span id="f-both"></span>
 <button type="button" class="chip tagbtn" id="f-tag-btn" aria-pressed="false" hidden>タグ</button>
@@ -3674,7 +3685,7 @@ body {
 </div>
 </div>
 <button type="button" class="secondary" id="trash-open">ごみ箱</button>
-<p class="hint ver" id="app-ver">この画面の版：3ad052f</p>
+<p class="hint ver" id="app-ver">この画面の版：9f5a233</p>
 <div class="btns"><button type="button" class="primary" data-close>とじる</button></div>
 </div>
 <div id="info-view" hidden>
@@ -5273,28 +5284,40 @@ function renderHome() {
   }
   var st = $("hm-stats");
   st.textContent = "";
+  // The two counts take every kind together (places, food, things to do), so each says what it is made of.
+  // "できた" rather than "行った": a thing to do is done, not gone to.
+  var kinds = function (list) {
+    return ["place", "food", "do"]
+      .map(function (k) {
+        var n = list.filter(function (it) {
+          return it.kind === k;
+        }).length;
+        return n ? (k === "do" ? "やりたい" : KIND_LABEL[k]) + n : "";
+      })
+      .filter(Boolean)
+      .join("・");
+  };
   [
     [
       "これから",
-      todo.length,
-      "",
+      todo,
       function () {
         goList("todo");
       }
     ],
     [
-      "行った",
-      done.length,
-      "",
+      "できた",
+      done,
       function () {
         goList("done");
       }
     ]
   ].forEach(function (s) {
     st.appendChild(
-      el("button", { type: "button", class: s[2], on: { click: s[3] } }, [
-        el("b", { text: String(s[1]) }),
-        el("small", { text: s[0] })
+      el("button", { type: "button", on: { click: s[2] } }, [
+        el("b", { text: String(s[1].length) }),
+        el("small", { text: s[0] }),
+        el("small", { class: "of", text: kinds(s[1]) })
       ])
     );
   });

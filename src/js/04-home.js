@@ -199,28 +199,40 @@ function renderHome() {
   }
   var st = $("hm-stats");
   st.textContent = "";
+  // The two counts take every kind together (places, food, things to do), so each says what it is made of.
+  // "できた" rather than "行った": a thing to do is done, not gone to.
+  var kinds = function (list) {
+    return ["place", "food", "do"]
+      .map(function (k) {
+        var n = list.filter(function (it) {
+          return it.kind === k;
+        }).length;
+        return n ? (k === "do" ? "やりたい" : KIND_LABEL[k]) + n : "";
+      })
+      .filter(Boolean)
+      .join("・");
+  };
   [
     [
       "これから",
-      todo.length,
-      "",
+      todo,
       function () {
         goList("todo");
       }
     ],
     [
-      "行った",
-      done.length,
-      "",
+      "できた",
+      done,
       function () {
         goList("done");
       }
     ]
   ].forEach(function (s) {
     st.appendChild(
-      el("button", { type: "button", class: s[2], on: { click: s[3] } }, [
-        el("b", { text: String(s[1]) }),
-        el("small", { text: s[0] })
+      el("button", { type: "button", on: { click: s[2] } }, [
+        el("b", { text: String(s[1].length) }),
+        el("small", { text: s[0] }),
+        el("small", { class: "of", text: kinds(s[1]) })
       ])
     );
   });

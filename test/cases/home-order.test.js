@@ -27,6 +27,23 @@ run(async (w, check) => {
   a = await w.phone("たろう");
   check(has(a, "hm-gacha-top") && a.el("hm-hero").className === "hero", "the next day it is back at the top");
 
+  // the counts say what they are made of
+  const add = (id, o) => w.post("saveItem", Object.assign({ id, create: true, by: "たろう", tags: [] }, o));
+  add("count-000001", { title: "うみ", kind: "place" });
+  add("count-000002", { title: "すし", kind: "food" });
+  add("count-000003", { title: "カフェ", kind: "food" });
+  add("count-000004", { title: "陶芸", kind: "do", done: true, doneAt: w.clock.now, doneBy: "たろう" });
+  a = await w.phone("たろう");
+  const tiles = a.el("hm-stats").childNodes.map(b => b.childNodes.map(n => n.textContent));
+  check(
+    tiles[0].join("|") === "3|これから|場所1・ごはん2",
+    "the first count is what is still ahead, by kind: " + tiles[0].join("|")
+  );
+  check(
+    tiles[1].join("|") === "1|できた|やりたい1",
+    "the second is what is done, in a word that fits things to do as well: " + tiles[1].join("|")
+  );
+
   // the rest folds, and the phone remembers
   check(
     !a.el("hm-etc").hidden && a.el("hm-etc-h").className === "hm-h fold",
